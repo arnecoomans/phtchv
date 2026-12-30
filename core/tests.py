@@ -107,6 +107,21 @@ class ThemeTests(TestCase):
     self.assertContains(response, 'theme/theme.css')   # from the theme's base.html
     self.assertContains(response, 'cmnsd.js/index.js')   # from the default base.html it extends
 
+  def test_logo_and_favicon(self):
+    response = self.client.get(reverse('core:home'), HTTP_HOST='localhost')
+    self.assertContains(response, 'theme/logo.svg')
+    self.assertContains(response, 'theme/favicon.svg')
+    self.assertContains(response, 'apple-touch-icon')
+    response = self.client.get('/favicon.ico', HTTP_HOST='localhost')
+    self.assertEqual(response.status_code, 301)
+    self.assertTrue(response['Location'].endswith('theme/favicon.ico'))
+
+  def test_brand_falls_back_to_the_name(self):
+    from django.template.loader import render_to_string
+    from django.conf import settings
+    with self.settings(TEMPLATES=[{**settings.TEMPLATES[0], 'DIRS': [settings.BASE_DIR / 'templates']}]):
+      self.assertEqual(render_to_string('brand.html', {'site_name': 'Elsewhere'}).strip(), 'Elsewhere')
+
   def test_template_without_theme_version_falls_back(self):
     from django.template.loader import get_template
     from django.conf import settings

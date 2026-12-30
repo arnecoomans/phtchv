@@ -1,5 +1,16 @@
+from django.contrib.staticfiles import finders
+from django.http import Http404
 from django.shortcuts import redirect
+from django.templatetags.static import static
 from django.views.generic import DetailView, TemplateView
+
+
+def favicon(request):
+  """/favicon.ico, which browsers ask for on their own: the theme's, if it
+  has one (themes/<THEME>/static/favicon.ico)."""
+  if not finders.find('theme/favicon.ico'):
+    raise Http404
+  return redirect(static('theme/favicon.ico'), permanent=True)
 
 
 class HomeView(TemplateView):

@@ -4,4 +4,11 @@
   path): override only the blocks this theme changes.
 {% endcomment %}
 
+{% block favicon %}
+  <link rel="icon" href="{% static 'theme/favicon.svg' %}" type="image/svg+xml">
+  <link rel="icon" href="{% static 'theme/favicon-32.png' %}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{% static 'theme/apple-touch-icon.png' %}">
+  <meta name="theme-color" content="#08080b">
+{% endblock %}
+
 {% block theme_css %}<link rel="stylesheet" href="{% static 'theme/theme.css' %}">{% endblock %}

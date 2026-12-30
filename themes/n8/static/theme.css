@@ -21,6 +21,7 @@
   color: var(--phtchv-fg);
   text-shadow: 0 0 18px rgba(255, 46, 136, 0.55), 0 0 2px rgba(255, 46, 136, 0.9);
 }
+.ph-header__logo { display: block; height: 2.4rem; width: auto; }
 .ph-header { border-bottom-color: transparent; }
 .ph-header__nav a:hover { color: var(--phtchv-accent); text-decoration: none; }
 

@@ -1,5 +1,5 @@
 <header class="ph-header">
-  {% block brand %}<a class="ph-header__brand" href="{% url 'core:home' %}">{{ site_name }}</a>{% endblock %}
+  {% block brand %}<a class="ph-header__brand" href="{% url 'core:home' %}">{% include 'brand.html' %}</a>{% endblock %}
 
   {% if user.is_authenticated %}
     <nav class="ph-header__nav" aria-label="{% translate 'main'|capfirst %}">
