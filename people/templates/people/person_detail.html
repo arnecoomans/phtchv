@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load markdown %}
+{% load places_tags %}
 
 {% block title %}{{ person.name }} - {{ site_name }}{% endblock %}
 
@@ -7,13 +7,28 @@
   {% block person_header %}
     <header class="ph-object-header">
       <div class="ph-object-header__kicker">{{ terms.person|capfirst }}</div>
-      <h1 class="ph-page-title">{{ person.name }}</h1>
-      {% if person.description %}<div class="ph-description">{{ person.description|markdown:request }}</div>{% endif %}
+      {% include 'cmnsd/edit/block.html' with model='person' obj=person block='name' %}
+      {% include 'cmnsd/edit/block.html' with model='person' obj=person block='description' %}
     </header>
   {% endblock %}
-  {% include 'includes/pills.html' with objects=groups label=terms.person_group_plural %}
-  {% include 'includes/pills.html' with objects=tags label=_("tags") %}
-  <section class="ph-section">
-    {% include 'includes/photo_grid.html' %}
-  </section>
+  {% block person_state %}
+    {% include 'includes/state_panel.html' with model='person' obj=person %}
+  {% endblock %}
+  {% block person_relations %}
+    {% include 'includes/relation.html' with objects=groups label=terms.person_group_plural model='person' owner=person relation='groups' picker_model='persongroup' can_create=perms.people.add_persongroup %}
+    {% include 'includes/relation.html' with objects=tags label=_("tags") model='person' owner=person relation='tags' picker_model='tag' can_create=perms.core.add_tag %}
+  {% endblock %}
+  {% block person_photos %}
+    {% for album, photos in albums %}
+      <section class="ph-section">
+        <h2 class="ph-section__title">
+          <a href="{{ album.get_absolute_url }}">{{ album.title }}</a>
+          <span class="ph-muted">{{ album.partial_date_display }}{% if album.location %} · {{ album.location|location_name:request }}{% endif %}</span>
+        </h2>
+        {% include 'includes/photo_grid.html' %}
+      </section>
+    {% empty %}
+      <p class="ph-empty">{% blocktranslate with what=terms.photo_plural %}No {{ what }} to show.{% endblocktranslate %}</p>
+    {% endfor %}
+  {% endblock %}
 {% endblock %}

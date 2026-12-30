@@ -4,6 +4,11 @@ choice blocks - buttons that save on click. Per model:
   AlbumStatusForm, AlbumVisibilityForm = choice_forms(Album)
 
 and in the model: api_edit_forms = {'status': 'photos.forms.AlbumStatusForm', ...}.
+
+A one-field text block (a name, a description):
+
+  PersonNameForm = text_form(Person, 'name', _("name"))
+  PersonDescriptionForm = text_form(Person, 'description', _("description"), rows=8)
 """
 from django import forms
 from django.utils.translation import gettext_lazy as _
@@ -25,6 +30,16 @@ class StatusForm(forms.ModelForm):
 
 class VisibilityForm(forms.ModelForm):
   choice = True
+
+
+def text_form(model, field, label, rows=None):
+  """A ModelForm for one text field of `model`: a line, or with `rows` a
+  textarea. Validation is the model's own."""
+  widget = forms.Textarea(attrs={'rows': rows}) if rows else forms.TextInput(attrs={'autocomplete': 'off'})
+  return type(f'{model.__name__}{field.title()}Form', (forms.ModelForm,), {
+    '__module__': model.__module__,
+    'Meta': type('Meta', (), {'model': model, 'fields': [field], 'labels': {field: label}, 'widgets': {field: widget}}),
+  })
 
 
 def choice_forms(model):

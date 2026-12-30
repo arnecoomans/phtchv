@@ -17,33 +17,23 @@
   {% endblock %}
 
   {% block photo_image %}
+    {% if editing %}<div class="ph-photo-stage">{% endif %}
     <figure class="ph-photo{% if photo.needs_attention %} ph-unpublished{% endif %}">
       <a href="{{ photo.get_image_url }}" title="{% translate 'full size'|capfirst %}">
         <img src="{{ photo|thumb_url:'large' }}" alt="{{ photo.caption|truncatechars:120 }}"{% if photo.width %} width="{{ photo.width }}" height="{{ photo.height }}"{% endif %}>
       </a>
       {% include 'cmnsd/edit/block.html' with model='photo' obj=photo block='caption' %}
     </figure>
+    {% if editing %}
+        <aside class="ph-photo-stage__side">{% include 'photos/photo_relations.html' %}</aside>
+      </div>
+    {% endif %}
   {% endblock %}
 
   {% block photo_details %}
     <section class="ph-photo-details">
-      {% if editing %}
-        <div class="ph-state">
-          {% include 'cmnsd/edit/block.html' with model='photo' obj=photo block='status' choice=True %}
-          {% include 'cmnsd/edit/block.html' with model='photo' obj=photo block='visibility' choice=True %}
-          {% if can_edit_album %}
-            {% if photo.is_cover %}
-              <span class="ph-badge"><i class="bi bi-star-fill"></i> {% translate "cover" %}</span>
-            {% else %}
-              <form data-cmnsd-action="set_cover" data-model="photo" data-object-token="{{ photo.token }}" data-cmnsd-insert="reload">
-                <button type="submit" class="choice-btn"><i class="bi bi-star"></i> {% translate "make cover"|capfirst %}</button>
-              </form>
-            {% endif %}
-          {% endif %}
-        </div>
-      {% endif %}
-      {% include 'includes/relation.html' with objects=people label=terms.person_plural model='photo' owner=photo relation='people' picker_model='person' can_create=perms.people.add_person add_action='tag_person' remove_action='untag_person' %}
-      {% include 'includes/relation.html' with objects=tags label=_("tags") model='photo' owner=photo relation='tags' picker_model='tag' can_create=perms.core.add_tag %}
+      {% if editing %}{% include 'includes/state_panel.html' with model='photo' obj=photo extra='photos/photo_cover.html' %}{% endif %}
+      {% if not editing %}{% include 'photos/photo_relations.html' %}{% endif %}
       <dl class="ph-facts">
         <dt>{{ terms.album|capfirst }}</dt><dd><a href="{{ album.get_absolute_url }}">{{ album }}</a></dd>
         <dt>{{ terms.location|capfirst }}</dt><dd>{% include 'cmnsd/edit/block.html' with model='photo' obj=photo block='location' %}</dd>

@@ -1,4 +1,6 @@
-{% comment %}objects: things with a name and get_absolute_url. An A-Z list with an index.{% endcomment %}
+{% comment %}objects: things with a name and get_absolute_url - and maybe
+  seen_in: albums, listed under the name; album_count: a number after it.
+  An A-Z list with an index.{% endcomment %}
 {% load list_filters %}
 {% with index=objects|group_by_initial:'name' %}
   {% if index.groups %}
@@ -11,7 +13,7 @@
       <section class="ph-az-group" id="{{ group.anchor }}">
         <h2 class="ph-az-group__letter">{{ group.letter }}</h2>
         <ul class="ph-name-list">
-          {% for object in group.items %}<li><a href="{{ object.get_absolute_url }}">{{ object.name }}</a></li>{% endfor %}
+          {% for object in group.items %}<li><a href="{{ object.get_absolute_url }}">{{ object.name }}</a>{% if object.album_count is not None %} {% include 'includes/album_count.html' with count=object.album_count %}{% endif %}{% if object.seen_in %}<span class="ph-name-list__albums">{% for album in object.seen_in %}<a href="{{ album.get_absolute_url }}">{{ album.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</li>{% endfor %}
         </ul>
       </section>
     {% endfor %}

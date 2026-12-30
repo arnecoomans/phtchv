@@ -1,0 +1,2 @@
+{% comment %}count: a number of albums, as a quiet badge after a name.{% endcomment %}
+<span class="ph-count" title="{% if count == 1 %}{{ count }} {{ terms.album }}{% else %}{{ count }} {{ terms.album_plural }}{% endif %}">{{ count }}</span>

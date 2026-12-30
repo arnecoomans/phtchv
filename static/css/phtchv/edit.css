@@ -105,3 +105,36 @@ mark.search-hit { background: transparent; color: var(--phtchv-accent); padding:
 .ph-facts .edit-block.is-editing { grid-column: 1 / -1; }
 .ph-bulk { display: flex; flex-direction: column; gap: 0.4rem; padding-top: 0.4rem; border-top: 1px dashed var(--phtchv-line); }
 .ph-bulk__count { display: inline-block; min-width: 1.4em; margin-left: 0.25rem; padding: 0 0.35em; border-radius: 999px; background: var(--phtchv-line); font-size: 0.8em; text-align: center; }
+
+/* Photo page: who's in it and its tags beside the photo, which fits the
+   screen's height - the rest of the edit blocks stay below. */
+.ph-photo-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1.5rem; align-items: start; }
+.ph-photo-stage .ph-photo img { max-height: calc(100vh - 12rem); }
+.ph-photo-stage__side { position: sticky; top: 1rem; padding: 1rem; border: 1px solid var(--phtchv-line); border-radius: var(--phtchv-radius); background: var(--phtchv-surface); }
+.ph-photo-stage__side > * + * { margin-top: 1rem; }
+@media (max-width: 900px) {
+  .ph-photo-stage { grid-template-columns: 1fr; }
+  .ph-photo-stage__side { position: static; }
+}
+
+/* Status and visibility folded to one line (includes/state_panel.html). */
+.ph-state-panel { margin: 0.75rem 0; }
+.ph-state-panel__summary { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; cursor: pointer; list-style: none; }
+.ph-state-panel__summary::-webkit-details-marker { display: none; }
+.ph-state-panel__toggle { color: var(--phtchv-muted); font-size: 0.85em; }
+.ph-state-panel__toggle::after { content: " \25B8"; }
+.ph-state-panel[open] .ph-state-panel__toggle::after { content: " \25BE"; }
+.ph-state-panel__summary:hover .ph-state-panel__toggle { color: var(--phtchv-fg); }
+
+/* Select photos in the album grid (album/select_bar.html, js/phtchv/select.js). */
+.ph-select { margin-bottom: 0.75rem; }
+.ph-select__bar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.6rem 0.75rem; border: 1px solid var(--phtchv-line); border-radius: var(--phtchv-radius); background: var(--phtchv-surface); box-shadow: 0 -0.5rem 1.5rem rgba(0, 0, 0, 0.35); }
+.ph-select__bar[hidden], .ph-select__start[hidden] { display: none; }
+.ph-select__count { margin-right: 0.5rem; }
+.ph-select__picker { position: relative; min-width: 14rem; }
+.ph-select__picker [data-picker-results] { position: absolute; bottom: 100%; left: 0; right: 0; z-index: 30; }
+.ph-selecting .ph-photo-grid__item { position: relative; cursor: pointer; }
+.ph-selecting .ph-photo-grid__item img { opacity: 0.55; }
+.ph-selecting .ph-photo-grid__item.is-selected img { opacity: 1; }
+.ph-selecting .ph-photo-grid__item.is-selected { outline: 3px solid var(--phtchv-accent); outline-offset: -3px; }
+.ph-selecting .ph-photo-grid__item.is-selected::after { content: "\2713"; position: absolute; top: 0.4rem; right: 0.4rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--phtchv-accent); color: #fff; font-weight: 700; line-height: 1.6rem; text-align: center; }

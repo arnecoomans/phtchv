@@ -115,6 +115,9 @@ a.ph-pill:hover { border-color: var(--phtchv-accent); text-decoration: none; }
 .ph-az-group__letter { font-size: 1.25rem; font-weight: 800; color: var(--phtchv-muted); margin-top: 1.5rem; }
 .ph-name-list { list-style: none; padding: 0; columns: 3 220px; }
 .ph-name-list li { padding: 0.15rem 0; break-inside: avoid; }
+.ph-count { display: inline-block; min-width: 1.5em; padding: 0 0.4em; border-radius: 999px; background: var(--phtchv-line); color: var(--phtchv-muted); font-size: 0.75em; text-align: center; vertical-align: 0.1em; }
+.ph-name-list__albums { display: block; font-size: 0.8em; color: var(--phtchv-muted); }
+.ph-name-list__albums a { color: inherit; }
 
 /* Draft or revoked (needs_attention): gray and faded, for the few who see
    it - colour comes back on hover, to look closer. */

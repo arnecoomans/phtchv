@@ -1,0 +1,31 @@
+{% load ui_state %}
+{% comment %}
+  Status and visibility blocks (and `extra`, a template with more such
+  controls). In edit mode, for something published that needs nothing
+  (`force_open` false), they fold into one line - the current status and
+  visibility - with an open/close toggle, remembered for every page and
+  every kind of object (cmnsd sections: Preferences.ui_state, key
+  'edit.state'). A draft or revoked object shows them open, always.
+  Context: model, obj, editing, request; optional extra, force_open.
+{% endcomment %}
+{% if editing and obj.status == 'p' and not force_open %}
+  {% section_open 'edit.state' as is_open %}
+  <details class="ph-state-panel" data-cmnsd-section="edit.state"{% if is_open %} open{% endif %}>
+    <summary class="ph-state-panel__summary">
+      <span class="ph-badge">{{ obj.get_status_display }}</span>
+      <span class="ph-badge">{{ obj.get_visibility_display }}</span>
+      <span class="ph-state-panel__toggle"><i class="bi bi-sliders"></i> {% translate "status and visibility" %}</span>
+    </summary>
+    <div class="ph-state">
+      {% include 'cmnsd/edit/block.html' with block='status' choice=True %}
+      {% include 'cmnsd/edit/block.html' with block='visibility' choice=True %}
+      {% if extra %}{% include extra %}{% endif %}
+    </div>
+  </details>
+{% else %}
+  <div class="ph-state">
+    {% include 'cmnsd/edit/block.html' with block='status' choice=True %}
+    {% include 'cmnsd/edit/block.html' with block='visibility' choice=True %}
+    {% if editing and extra %}{% include extra %}{% endif %}
+  </div>
+{% endif %}

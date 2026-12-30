@@ -1,0 +1,10 @@
+{% comment %}Edit mode, photo page: this photo as its album's cover.{% endcomment %}
+{% if can_edit_album %}
+  {% if photo.is_cover %}
+    <span class="ph-badge"><i class="bi bi-star-fill"></i> {% translate "cover" %}</span>
+  {% else %}
+    <form data-cmnsd-action="set_cover" data-model="photo" data-object-token="{{ photo.token }}" data-cmnsd-insert="reload">
+      <button type="submit" class="choice-btn"><i class="bi bi-star"></i> {% translate "make cover"|capfirst %}</button>
+    </form>
+  {% endif %}
+{% endif %}

@@ -207,6 +207,40 @@ class PeoplePageTests(PageTestCase):
     self.assertContains(response, 'Kim')
     self.assertNotContains(response, 'Secret')
 
+  def test_person_list_az_with_albums(self):
+    older = Album.objects.create(title='Older Night', year=2005, user=self.owner, status='p')
+    hidden = Album.objects.create(title='Hidden Night', year=2006, user=self.owner, status='p', visibility='q')
+    kim, lou = (Person.objects.create(name=name, user=self.owner, status='p') for name in ('Kim', 'Lou'))
+    Appearance.objects.create(photo=self.photo(album=older), person=kim, user=self.owner)
+    Appearance.objects.create(photo=self.photo(), person=kim, user=self.owner)
+    Appearance.objects.create(photo=self.photo(album=hidden), person=lou, user=self.owner)
+    response = self.get(reverse('people:person_list'), self.stranger)
+    seen = {person.name: [album.title for album in person.seen_in] for person in response.context['people']}
+    self.assertEqual(seen, {'Kim': ['Sonar Kollektiv', 'Older Night'], 'Lou': []})
+    self.assertContains(response, older.get_absolute_url())
+    self.assertNotContains(response, 'Hidden Night')
+
+  def test_person_page_per_album(self):
+    older = Album.objects.create(title='Older Night', year=2005, user=self.owner, status='p')
+    kim = Person.objects.create(name='Kim', user=self.owner, status='p')
+    first, second, third = self.photo(), self.photo(album=older), self.photo(album=older)
+    for photo in (first, second, third):
+      Appearance.objects.create(photo=photo, person=kim, user=self.owner)
+    response = self.get(kim.get_absolute_url(), self.stranger)
+    self.assertEqual(
+      [(album.title, photos) for album, photos in response.context['albums']],
+      [('Sonar Kollektiv', [first]), ('Older Night', [second, third])],
+    )
+    self.assertContains(response, older.get_absolute_url())
+
+  def test_group_list_counts_visible_albums(self):
+    crew = PersonGroup.objects.create(name='The Crew', user=self.owner, status='p')
+    self.album.groups.add(crew)
+    Album.objects.create(title='Hidden', year=2006, user=self.owner, status='p', visibility='q').groups.add(crew)
+    response = self.get(reverse('people:group_list'), self.stranger)
+    self.assertEqual([group.album_count for group in response.context['groups']], [1])
+    self.assertContains(response, 'title="1 event"')
+
   def test_group_page(self):
     group = PersonGroup.objects.create(name='The Crew', user=self.owner, status='p')
     kim = Person.objects.create(name='Kim', user=self.owner, status='p')
@@ -234,6 +268,12 @@ class LocationPageTests(PageTestCase):
     response = self.get(reverse('places:location_list'), self.stranger)
     self.assertContains(response, 'Sugarfactory')
     self.assertNotContains(response, 'Amsterdam')
+
+  def test_list_counts_albums_within(self):
+    Album.objects.create(title='Hidden', year=2006, location=self.venue, user=self.owner, status='p', visibility='q')
+    response = self.get(reverse('places:location_list'), self.stranger)
+    counts = {location.name: location.album_count for location, _name in response.context['locations']}
+    self.assertEqual(counts, {'Amsterdam': 1, 'Sugarfactory': 1})
 
   def test_list_shows_full_path(self):
     self.assertContains(self.get(reverse('places:location_list'), self.stranger), 'Amsterdam: Sugarfactory')

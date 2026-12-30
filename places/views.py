@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django.views.generic import ListView
 
 from core.models import Tag
@@ -8,7 +10,8 @@ from .models import Location
 
 
 class LocationListView(ListView):
-  """locations/ - every location this viewer may see, by its visible name."""
+  """locations/ - every location this viewer may see, by its visible name,
+  with how many albums."""
   template_name = 'places/location_list.html'
   context_object_name = 'locations'
 
@@ -33,6 +36,16 @@ class LocationListView(ListView):
         pk = parent
       return compounder.join(reversed(names))
 
+    # album_count: the albums this viewer may see, at it or within it (as
+    # its page shows them) - each album counted up its whole path.
+    counts = Counter()
+    for pk in Album.objects.visible_to(self.request).exclude(location=None).values_list('location', flat=True):
+      while pk is not None:
+        counts[pk] += 1
+        pk = tree[pk][1]
+    for location in context['locations']:
+      location.album_count = counts[location.pk]
+
     context['locations'] = sorted(
       ((location, path(location.pk)) for location in context['locations']), key=lambda pair: pair[1].lower(),
     )
@@ -51,7 +64,6 @@ class LocationDetailView(TokenDetailView):
     location, request = self.object, self.request
     within = self._descendants(location)
     context.update({
-      'parents': visible_path(location, request)[:-1],
       'children': Location.objects.visible_to(request).filter(parent=location),
       'albums': Album.objects.visible_to(request).filter(location__in=[location, *within]).with_cover(request).select_related('location'),
       'tags': Tag.objects.visible_to(request).filter(locations=location),

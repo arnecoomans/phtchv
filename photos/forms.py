@@ -4,21 +4,9 @@ models' own."""
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from cmnsd.forms.widgets import PickerInput
-
 from core.forms import choice_forms
-from places.models import Location
+from places.forms import location_field
 from .models import Album, Photo
-
-
-def location_field(label, empty_label):
-  return forms.ModelChoiceField(
-    Location.objects.select_related('parent'), to_field_name='token', required=False, label=label,
-    widget=PickerInput(
-      'location', label=lambda location: location.display_name(),
-      placeholder=_("search"), empty_label=empty_label, clear_label=_("remove"),
-    ),
-  )
 
 
 class AlbumTitleForm(forms.ModelForm):

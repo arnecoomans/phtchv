@@ -115,6 +115,23 @@ class Album(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, 
     return self.needs_attention or getattr(self, 'cover_status', None) in (StatusMixin.Status.CONCEPT, StatusMixin.Status.REVOKED)
 
   @api_action()
+  def tag_photos(self, request, data):
+    """data: {photos: "token,token,...", kind: person|tag, token | name} -
+    one person or tag on the selected photos of this album."""
+    from .services.curation import tag_photos
+    require_can_edit(self, request)
+    obj, added, known = tag_photos(
+      self, request, str(data.get('photos', '')).split(','), data.get('kind'),
+      token=data.get('token'), name=data.get('name'),
+    )
+    log_change(request, self, f"{obj} on {added} photo(s)")
+    text = ngettext("%(object)s added to %(count)s photo.", "%(object)s added to %(count)s photos.", added) % {'object': obj, 'count': added}
+    if known:
+      text += ' ' + ngettext("%(count)s had it already.", "%(count)s had it already.", known) % {'count': known}
+    messages.success(request, text)
+    return {'object': obj, 'added': added}
+
+  @api_action()
   def set_photos(self, request, data):
     """data: {status: c/p/r} or {visibility: p/c/f/q} - for all this album's
     photos (deleted ones stay deleted)."""

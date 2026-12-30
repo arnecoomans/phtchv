@@ -8,6 +8,7 @@ from cmnsd.api.registry import api_model
 from cmnsd.models.access import filter_accessible
 from cmnsd.models.mixins import (
   TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin, HierarchyMixin,
+  EditableRelationsMixin,
 )
 
 from core.models import CommentableMixin
@@ -21,7 +22,7 @@ class LocationQuerySet(models.QuerySet):
 
 @api_model(search_fields=['name', 'address'])
 class Location(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin,
-               HierarchyMixin, CommentableMixin, models.Model):
+               HierarchyMixin, EditableRelationsMixin, CommentableMixin, models.Model):
   """Where photos were taken. What a site calls it comes from
   PHTCHV_TERMS['location'] (N8: venue). Can lie within another location
   (HierarchyMixin): "Amsterdam: Paradiso" saves as Paradiso in Amsterdam.
@@ -41,6 +42,18 @@ class Location(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixi
   tags = models.ManyToManyField('core.Tag', blank=True, related_name='locations', verbose_name=_('tags'))
 
   objects = LocationQuerySet.as_manager()
+
+  api_edit_forms = {
+    'name': 'places.forms.LocationNameForm',
+    'parent': 'places.forms.LocationParentForm',
+    'address': 'places.forms.LocationAddressForm',
+    'description': 'places.forms.LocationDescriptionForm',
+    'status': 'places.forms.LocationStatusForm',
+    'visibility': 'places.forms.LocationVisibilityForm',
+  }
+  api_editable_relations = {
+    'tags': {'create': {'status': 'p'}},
+  }
 
   class Meta:
     ordering = ['name']

@@ -7,6 +7,7 @@ from cmnsd.api.registry import api_model
 from cmnsd.models.access import filter_accessible
 from cmnsd.models.mixins import (
   TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin,
+  EditableRelationsMixin,
 )
 
 from core.models import CommentableMixin
@@ -22,7 +23,7 @@ class PeopleQuerySet(models.QuerySet):
 
 @api_model(search_fields=['name'])
 class PersonGroup(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin,
-                  CommentableMixin, models.Model):
+                  EditableRelationsMixin, CommentableMixin, models.Model):
   """A set of people: a band, a collective, a crew, organisers. What a
   site calls it comes from PHTCHV_TERMS['person_group']. Flat for now."""
 
@@ -31,6 +32,16 @@ class PersonGroup(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipM
   tags = models.ManyToManyField('core.Tag', blank=True, related_name='person_groups', verbose_name=_('tags'))
 
   objects = PeopleQuerySet.as_manager()
+
+  api_edit_forms = {
+    'name': 'people.forms.PersonGroupNameForm',
+    'description': 'people.forms.PersonGroupDescriptionForm',
+    'status': 'people.forms.PersonGroupStatusForm',
+    'visibility': 'people.forms.PersonGroupVisibilityForm',
+  }
+  api_editable_relations = {
+    'tags': {'create': {'status': 'p'}},
+  }
 
   class Meta:
     ordering = ['name']
@@ -49,7 +60,7 @@ class PersonGroup(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipM
 
 @api_model(search_fields=['name'])
 class Person(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin,
-             CommentableMixin, models.Model):
+             EditableRelationsMixin, CommentableMixin, models.Model):
   """Someone who appears in photos. What a site calls them comes from
   PHTCHV_TERMS['person'] (N8: artist).
 
@@ -69,6 +80,17 @@ class Person(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin,
   tags = models.ManyToManyField('core.Tag', blank=True, related_name='people', verbose_name=_('tags'))
 
   objects = PeopleQuerySet.as_manager()
+
+  api_edit_forms = {
+    'name': 'people.forms.PersonNameForm',
+    'description': 'people.forms.PersonDescriptionForm',
+    'status': 'people.forms.PersonStatusForm',
+    'visibility': 'people.forms.PersonVisibilityForm',
+  }
+  api_editable_relations = {
+    'groups': {'create': {'status': 'p'}},
+    'tags': {'create': {'status': 'p'}},
+  }
 
   class Meta:
     ordering = ['name']

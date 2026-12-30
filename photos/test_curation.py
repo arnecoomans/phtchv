@@ -61,6 +61,17 @@ class EditModeTests(CurationTestCase):
     self.assertContains(response, 'data-cmnsd-picker=tag')
     self.assertContains(response, 'edit-choices')
 
+  def test_photo_page_people_and_tags_beside_the_photo(self):
+    photo = self.photo()
+    self.edit_mode(self.editor)
+    html = self.client.get(photo.get_absolute_url()).content.decode()
+    side = html.index('ph-photo-stage__side')
+    self.assertLess(side, html.index('ph-photo-details'))
+    panel = html[side:html.index('ph-photo-details')]
+    self.assertIn('relation-photo-people', panel)
+    self.assertIn('relation-photo-tags', panel)
+    self.assertEqual(html.count('id=relation-photo-people'), 1)
+
   def test_photo_page_in_edit_mode(self):
     photo = self.photo()
     self.edit_mode(self.editor)
@@ -68,6 +79,231 @@ class EditModeTests(CurationTestCase):
     self.assertContains(response, 'data-cmnsd-picker=person')
     self.assertContains(response, 'data-cmnsd-action=tag_person')
     self.assertContains(response, 'data-cmnsd-action=set_cover')
+
+
+class StatePanelTests(CurationTestCase):
+  """Status and visibility fold away for something published."""
+  PANEL = 'data-cmnsd-section=edit.state'
+
+  def setUp(self):
+    super().setUp()
+    self.edit_mode(self.editor)
+
+  def test_published_album_folds(self):
+    self.photo()
+    response = self.client.get(self.album.get_absolute_url())
+    self.assertContains(response, self.PANEL)
+    self.assertContains(response, 'edit-choices')
+
+  def test_draft_album_stays_open(self):
+    Album.objects.filter(pk=self.album.pk).update(status='c')
+    self.assertNotContains(self.client.get(self.album.get_absolute_url()), self.PANEL)
+
+  def test_draft_photos_keep_album_open(self):
+    self.photo(status='c')
+    self.assertNotContains(self.client.get(self.album.get_absolute_url()), self.PANEL)
+
+  def test_remembers_closed(self):
+    from core.models import Preferences
+    Preferences.objects.update_or_create(user=self.editor, defaults={'ui_state': {'sections': {'edit.state': False}}})
+    html = self.client.get(self.photo().get_absolute_url()).content.decode()
+    tag = html[html.index('<details class=ph-state-panel'):]
+    self.assertFalse(tag[:tag.index('>')].endswith(' open'))
+    Preferences.objects.filter(user=self.editor).update(ui_state={'sections': {'edit.state': True}})
+    self.assertContains(self.client.get(self.photo().get_absolute_url()), 'data-cmnsd-section=edit.state open')
+
+  def test_every_kind(self):
+    kim = Person.objects.create(name='Kim', user=self.owner, status='p')
+    crew = PersonGroup.objects.create(name='The Crew', user=self.owner, status='p')
+    for obj in (kim, crew, self.venue, self.photo()):
+      self.assertContains(self.client.get(obj.get_absolute_url()), self.PANEL, msg_prefix=str(obj))
+
+  def test_not_without_edit_mode(self):
+    self.client.post(reverse('cmnsd_ui:edit_mode'), {'on': '', 'next': '/'})
+    self.assertNotContains(self.client.get(self.album.get_absolute_url()), self.PANEL)
+
+
+class TagPhotosTests(CurationTestCase):
+  """Select photos in an album, add an artist or a tag to all of them."""
+
+  def setUp(self):
+    super().setUp()
+    self.photos = [self.photo() for _ in range(3)]
+    self.edit_mode(self.editor)
+
+  def tag(self, photos, **data):
+    return self.action(self.album, 'album', 'tag_photos', {'photos': ','.join(photo.token for photo in photos), **data})
+
+  def test_bar_in_edit_mode_only(self):
+    response = self.client.get(self.album.get_absolute_url())
+    self.assertContains(response, 'data-ph-select')
+    self.assertContains(response, 'data-cmnsd-action=tag_photos', count=2)
+    self.assertContains(response, f'data-photo-token={self.photos[0].token}')
+    self.client.post(reverse('cmnsd_ui:edit_mode'), {'on': '', 'next': '/'})
+    self.assertNotContains(self.client.get(self.album.get_absolute_url()), 'data-ph-select')
+
+  def test_person_on_selected_photos(self):
+    kim = Person.objects.create(name='Kim', user=self.owner, status='p')
+    Appearance.objects.create(photo=self.photos[0], person=kim, user=self.owner)
+    response = self.tag(self.photos[:2], kind='person', token=kim.token)
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('Kim added to 1 photo. 1 had it already.', json.dumps(response.json()))
+    self.assertEqual(set(Appearance.objects.filter(person=kim).values_list('photo', flat=True)), {self.photos[0].pk, self.photos[1].pk})
+
+  def test_new_person_by_name(self):
+    self.tag(self.photos, kind='person', name='Lou')
+    lou = Person.objects.get(name='Lou')
+    self.assertEqual(Appearance.objects.filter(person=lou).count(), 3)
+
+  def test_tag_by_name_and_again(self):
+    self.tag(self.photos[:2], kind='tag', name='Crowd')
+    crowd = Tag.objects.get(name='Crowd')
+    self.tag(self.photos, kind='tag', token=crowd.token)
+    self.assertEqual(sorted(crowd.photos.values_list('pk', flat=True)), sorted(photo.pk for photo in self.photos))
+
+  def test_only_this_albums_visible_photos(self):
+    other = Album.objects.create(title='Other', year=2008, user=self.owner, status='p')
+    elsewhere, deleted = self.photo(album=other), self.photo(status='x')
+    self.tag([elsewhere, deleted, self.photos[0]], kind='person', name='Kim')
+    self.assertEqual(list(Appearance.objects.values_list('photo', flat=True)), [self.photos[0].pk])
+
+  def test_nothing_selected(self):
+    self.assertEqual(self.tag([], kind='person', name='Kim').status_code, 400)
+    self.assertFalse(Person.objects.filter(name='Kim').exists())
+
+  def test_not_for_others(self):
+    self.client.logout()
+    self.client.force_login(self.stranger)
+    self.assertEqual(self.tag(self.photos, kind='person', name='Kim').status_code, 403)
+    self.assertFalse(Appearance.objects.exists())
+
+
+class PersonBlockTests(CurationTestCase):
+  def setUp(self):
+    super().setUp()
+    self.kim = Person.objects.create(name='Kim', user=self.owner, status='p')
+    self.edit_mode(self.editor)
+
+  def test_page_in_edit_mode(self):
+    response = self.client.get(self.kim.get_absolute_url())
+    for block in ('name', 'description'):
+      self.assertContains(response, self.form_url(self.kim, 'person', block))
+    self.assertContains(response, 'edit-choices')
+
+  def test_name_and_bio(self):
+    self.save_block(self.kim, 'person', 'name', {'name': 'Kim Larsen'})
+    self.save_block(self.kim, 'person', 'description', {'description': 'Resident at *Tivoli*.'})
+    self.kim.refresh_from_db()
+    self.assertEqual((self.kim.name, self.kim.description), ('Kim Larsen', 'Resident at *Tivoli*.'))
+    response = self.client.get(self.kim.get_absolute_url(), follow=True)
+    self.assertContains(response, '<em>Tivoli</em>')
+
+  def test_empty_name_refused(self):
+    self.assertEqual(self.save_block(self.kim, 'person', 'name', {'name': ''}).status_code, 400)
+
+  def test_not_for_others(self):
+    self.client.logout()
+    self.client.force_login(self.stranger)
+    self.assertEqual(self.save_block(self.kim, 'person', 'name', {'name': 'Taken'}).status_code, 403)
+    self.assertNotContains(self.client.get(self.kim.get_absolute_url()), self.form_url(self.kim, 'person', 'name'))
+
+
+class PersonRelationTests(CurationTestCase):
+  def setUp(self):
+    super().setUp()
+    self.kim = Person.objects.create(name='Kim', user=self.owner, status='p')
+    self.edit_mode(self.editor)
+
+  def test_pickers_on_the_page(self):
+    response = self.client.get(self.kim.get_absolute_url())
+    self.assertContains(response, 'data-cmnsd-picker=persongroup')
+    self.assertContains(response, 'data-cmnsd-picker=tag')
+
+  def test_link_group_and_tag(self):
+    self.action(self.kim, 'person', 'link', {'relation': 'groups', 'name': 'The Crew'})
+    response = self.action(self.kim, 'person', 'link', {'relation': 'tags', 'name': 'Resident'})
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('Resident', response.json()['html'])
+    self.assertEqual(list(self.kim.groups.values_list('name', flat=True)), ['The Crew'])
+    self.assertEqual(list(self.kim.tags.values_list('name', flat=True)), ['Resident'])
+
+  def test_not_for_others(self):
+    self.client.logout()
+    self.client.force_login(self.stranger)
+    self.assertEqual(self.action(self.kim, 'person', 'link', {'relation': 'tags', 'name': 'X'}).status_code, 403)
+
+
+class GroupBlockTests(CurationTestCase):
+  def setUp(self):
+    super().setUp()
+    self.crew = PersonGroup.objects.create(name='The Crew', user=self.owner, status='p')
+    self.edit_mode(self.editor)
+
+  def test_page_in_edit_mode(self):
+    response = self.client.get(self.crew.get_absolute_url())
+    for block in ('name', 'description'):
+      self.assertContains(response, self.form_url(self.crew, 'persongroup', block))
+    self.assertContains(response, 'edit-choices')
+    self.assertContains(response, 'data-cmnsd-picker=tag')
+
+  def test_name_description_tag(self):
+    self.save_block(self.crew, 'persongroup', 'name', {'name': 'The Night Crew'})
+    self.save_block(self.crew, 'persongroup', 'description', {'description': 'Since 2007.'})
+    self.action(self.crew, 'persongroup', 'link', {'relation': 'tags', 'name': 'Organisers'})
+    self.crew.refresh_from_db()
+    self.assertEqual((self.crew.name, self.crew.description), ('The Night Crew', 'Since 2007.'))
+    self.assertEqual(list(self.crew.tags.values_list('name', flat=True)), ['Organisers'])
+
+  def test_not_for_others(self):
+    self.client.logout()
+    self.client.force_login(self.stranger)
+    self.assertEqual(self.save_block(self.crew, 'persongroup', 'name', {'name': 'Taken'}).status_code, 403)
+
+
+class LocationBlockTests(CurationTestCase):
+  def setUp(self):
+    super().setUp()
+    self.edit_mode(self.editor)
+
+  def test_page_in_edit_mode(self):
+    response = self.client.get(self.venue.get_absolute_url())
+    for block in ('parent', 'name', 'address', 'description'):
+      self.assertContains(response, self.form_url(self.venue, 'location', block))
+    self.assertContains(response, 'edit-choices')
+    self.assertContains(response, 'data-cmnsd-picker=tag')
+    for block in ('parent', 'name', 'address', 'description'):
+      self.assertEqual(self.client.get(self.form_url(self.venue, 'location', block)).status_code, 200, block)
+
+  def test_name_address_description(self):
+    self.save_block(self.venue, 'location', 'name', {'name': 'Suikerfabriek'})
+    self.save_block(self.venue, 'location', 'address', {'address': 'Danzigerkade 1', 'latitude': '52.39', 'longitude': '4.88'})
+    self.save_block(self.venue, 'location', 'description', {'description': 'Gone since 2012.'})
+    self.venue.refresh_from_db()
+    self.assertEqual(
+      (self.venue.name, self.venue.address, self.venue.latitude, self.venue.description),
+      ('Suikerfabriek', 'Danzigerkade 1', 52.39, 'Gone since 2012.'),
+    )
+
+  def test_half_a_position_refused(self):
+    response = self.save_block(self.venue, 'location', 'address', {'address': '', 'latitude': '52.39', 'longitude': ''})
+    self.assertEqual(response.status_code, 400)
+
+  def test_move_and_no_loop(self):
+    city = self.venue.parent
+    rotterdam = Location.objects.create(name='Rotterdam', user=self.owner, status='p')
+    self.save_block(self.venue, 'location', 'parent', {'parent': rotterdam.token})
+    self.venue.refresh_from_db()
+    self.assertEqual(self.venue.parent, rotterdam)
+    self.assertEqual(self.save_block(rotterdam, 'location', 'parent', {'parent': self.venue.token}).status_code, 400)
+    self.save_block(self.venue, 'location', 'parent', {'parent': ''})
+    self.venue.refresh_from_db()
+    self.assertIsNone(self.venue.parent)
+    self.assertTrue(Location.objects.filter(pk=city.pk).exists())
+
+  def test_not_for_others(self):
+    self.client.logout()
+    self.client.force_login(self.stranger)
+    self.assertEqual(self.save_block(self.venue, 'location', 'name', {'name': 'Taken'}).status_code, 403)
 
 
 class AlbumBlockTests(CurationTestCase):

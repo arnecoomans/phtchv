@@ -43,6 +43,11 @@ class AlbumDetailView(TokenDetailView):
     })
     if context['editing']:
       context['bulk_photos'] = bulk_photo_state(album)
+      # Drafts among its photos keep the state panel open.
+      context['draft_photos'] = any(
+        choice['value'] == Photo.Status.CONCEPT and choice['count']
+        for field, choices in context['bulk_photos'] if field == 'status' for choice in choices
+      )
     return context
 
 

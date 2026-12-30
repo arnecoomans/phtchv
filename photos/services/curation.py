@@ -108,6 +108,46 @@ def tag_person(photo, person, user):
   return appearance
 
 
+MAX_SELECTED = 1000   # bounds one request
+
+
+def tag_photos(album, request, tokens, kind, token=None, name=None):
+  """Tags the album's photos `tokens` (those the viewer may see, deleted
+  ones left out) with one person (kind 'person', as person_for) or one tag
+  (kind 'tag': a visible one by token, or by name - made when the photos'
+  tags relation allows it). Already tagged: skipped.
+
+  Raises:
+    ValidationError: no photos, too many, or an unknown kind.
+
+  Returns:
+    (the person or tag, number of photos newly tagged, number already tagged).
+  """
+  tokens = [value for value in tokens if value][:MAX_SELECTED + 1]
+  if len(tokens) > MAX_SELECTED:
+    raise ValidationError(_("Select at most %(count)s photos at once.") % {'count': MAX_SELECTED})
+  photos = list(album.photos.visible_to(request).exclude(status=Photo.Status.DELETED).filter(token__in=tokens))
+  if not photos:
+    raise ValidationError(_("Select one or more photos first."))
+  if kind == 'person':
+    obj, _created = person_for(request, token=token, name=name)
+    through, field = Appearance, 'person'
+    known = set(Appearance.objects.filter(person=obj, photo__in=photos).values_list('photo', flat=True))
+    rows = [Appearance(photo=photo, person=obj, user=request.user) for photo in photos if photo.pk not in known]
+  elif kind == 'tag':
+    # The photos' own tags relation (EditableRelationsMixin): who may see
+    # or make which tag is decided there, as for one photo.
+    manager, config = photos[0]._relation('tags')
+    obj = photos[0]._related(manager, request, token) if token else photos[0]._create_related(manager, config, request, name)
+    through = Photo.tags.through
+    known = set(through.objects.filter(tag=obj, photo__in=photos).values_list('photo', flat=True))
+    rows = [through(photo=photo, tag=obj) for photo in photos if photo.pk not in known]
+  else:
+    raise ValidationError(_("That can't be added to photos."))
+  through.objects.bulk_create(rows, ignore_conflicts=True)
+  return obj, len(rows), len(known)
+
+
 def untag_person(photo, person_token):
   deleted, _rows = Appearance.objects.filter(photo=photo, person__token=person_token or '').delete()
   if not deleted:

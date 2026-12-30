@@ -1,0 +1,8 @@
+{% if obj.address or obj.latitude is not None %}
+  <div class="ph-object-header__meta">
+    <i class="bi bi-geo-alt"></i> {{ obj.address }}
+    {% if obj.latitude is not None %}<a href="https://www.openstreetmap.org/?mlat={{ obj.latitude|stringformat:'f' }}&amp;mlon={{ obj.longitude|stringformat:'f' }}" target="_blank" rel="noopener" class="ph-muted">{% translate "map" %}</a>{% endif %}
+  </div>
+{% elif edit_mode %}
+  <p class="edit-block__empty">{% translate "no address" %}</p>
+{% endif %}

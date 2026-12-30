@@ -13,11 +13,7 @@
   {% endblock %}
 
   {% block album_state %}
-    <div class="ph-state">
-      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='status' choice=True %}
-      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='visibility' choice=True %}
-      {% if editing %}{% include 'album/bulk_photos.html' %}{% endif %}
-    </div>
+    {% include 'includes/state_panel.html' with model='album' obj=album extra='album/bulk_photos.html' force_open=draft_photos %}
   {% endblock %}
 
   {% block album_relations %}
@@ -28,6 +24,7 @@
 
   {% block album_photos %}
     <section class="ph-section">
+      {% if editing %}{% include 'album/select_bar.html' %}{% endif %}
       {% include 'includes/photo_grid.html' %}
     </section>
   {% endblock %}

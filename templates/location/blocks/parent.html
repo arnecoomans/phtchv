@@ -1,0 +1,4 @@
+{% load places_tags %}
+<div class="ph-object-header__kicker">
+  {{ terms.location|capfirst }}{% for parent in obj|visible_parents:request %} · <a href="{{ parent.get_absolute_url }}">{{ parent.name }}</a>{% empty %}{% if edit_mode %} · <span class="edit-block__empty">{% translate "lies within nothing" %}</span>{% endif %}{% endfor %}
+</div>
