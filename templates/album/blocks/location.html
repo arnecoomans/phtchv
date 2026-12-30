@@ -1,0 +1,8 @@
+{% load places_tags %}
+{% with location=album.location|visible_location:request %}
+  {% if location %}
+    <div class="ph-object-header__meta"><i class="bi bi-geo-alt"></i> <a href="{{ location.get_absolute_url }}">{{ location|location_name:request }}</a></div>
+  {% elif editing or edit_mode %}
+    <p class="edit-block__empty">{% blocktranslate with what=terms.location %}no {{ what }}{% endblocktranslate %}</p>
+  {% endif %}
+{% endwith %}

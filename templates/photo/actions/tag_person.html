@@ -1,0 +1,2 @@
+{% comment %}The chip for who tag_person just tagged, appended by cmnsd.js.{% endcomment %}
+{% include 'includes/chip.html' with object=result.object editing=True model='photo' owner=photo relation='people' remove_action='untag_person' %}

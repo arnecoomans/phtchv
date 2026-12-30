@@ -1,0 +1,12 @@
+{% load edit_mode %}
+{% comment %}
+  Status or visibility as a block: in edit mode, for who may change it, the
+  choice buttons; otherwise a quiet badge for a row that's not plainly
+  published (needs_attention - only those who may see it get here).
+  Context: obj, field ('status' or 'visibility'), request.
+{% endcomment %}
+{% if edit_mode and obj|can_edit:request %}
+  {% edit_choices obj field %}
+{% elif field == 'status' and obj.needs_attention %}
+  <span class="ph-badge">{{ obj.get_status_display }}</span>
+{% endif %}

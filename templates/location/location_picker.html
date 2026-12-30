@@ -1,0 +1,17 @@
+{% load text_filters places_tags %}
+{% comment %}Location picker rows, with their parents - two Paradisos told apart.{% endcomment %}
+{% with shown=location_list|slice:":20" %}
+  {% if shown %}
+    <ul class="picker-results">
+      {% for item in shown %}
+        <li data-picker-row>
+          <button type="button" class="picker-result" data-picker-choose="{{ item.token }}" data-picker-name="{{ item.name }}">
+            <i class="bi bi-geo-alt"></i>
+            <span class="picker-result__name">{% highlight_search search_query %}{{ item.name }}{% endhighlight_search %}</span>
+            {% if item.parent %}<span class="picker-result__meta">{{ item.parent|location_name:request }}</span>{% endif %}
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endwith %}

@@ -13,13 +13,40 @@
   {% endif %}
 
   <div class="ph-header__account">
-    {% if user.is_authenticated %}
-      {% if user.is_staff %}<a href="{% url 'admin:index' %}" title="{% translate 'admin'|capfirst %}"><i class="bi bi-gear"></i></a>{% endif %}
-      <a href="{% url 'profile' %}">{{ user.get_full_name|default:user.username }}</a>
-      <form method="post" action="{% url 'logout' %}">
+    {% if can_edit_mode %}
+      {# The edit-mode switch (cmnsd/edit/mode.py): pages then show their edit controls. #}
+      <form class="ph-edit-toggle" method="post" action="{% url 'cmnsd_ui:edit_mode' %}">
         {% csrf_token %}
-        <button type="submit" class="ph-link-button">{% translate "sign out"|capfirst %}</button>
+        <input type="hidden" name="on" value="{{ edit_mode|yesno:'0,1' }}">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="ph-edit-toggle__button{% if edit_mode %} is-active{% endif %}" aria-pressed="{{ edit_mode|yesno:'true,false' }}">
+          <i class="bi bi-pencil"></i> {% if edit_mode %}{% translate "editing"|capfirst %}{% else %}{% translate "edit"|capfirst %}{% endif %}
+        </button>
       </form>
+    {% endif %}
+    {% if user.is_authenticated %}
+      {% load core_tags %}
+      <details class="ph-menu" data-cmnsd-menu>
+        <summary class="ph-menu__trigger"><i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }} <i class="bi bi-chevron-down ph-menu__chevron"></i></summary>
+        <div class="ph-menu__panel">
+          <a class="ph-menu__item" href="{% url 'profile' %}"><i class="bi bi-person"></i> {% translate "profile"|capfirst %}</a>
+          {% if user.is_staff %}
+            <hr class="ph-menu__divider">
+            {% admin_change object as admin %}
+            {% if admin %}
+              {% blocktranslate asvar admin_label with what=admin.label %}edit this {{ what }} in the admin{% endblocktranslate %}
+              <a class="ph-menu__item" href="{{ admin.url }}"><i class="bi bi-pencil-square"></i> {{ admin_label|capfirst }}</a>
+            {% endif %}
+            <a class="ph-menu__item" href="{% url 'photos:housekeeping' %}"><i class="bi bi-recycle"></i> {% translate "housekeeping"|capfirst %}</a>
+            <a class="ph-menu__item" href="{% url 'admin:index' %}"><i class="bi bi-gear"></i> {% translate "admin"|capfirst %}</a>
+          {% endif %}
+          <hr class="ph-menu__divider">
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="ph-menu__item"><i class="bi bi-box-arrow-right"></i> {% translate "sign out"|capfirst %}</button>
+          </form>
+        </div>
+      </details>
     {% else %}
       <a href="{% url 'login' %}">{% translate "sign in"|capfirst %}</a>
     {% endif %}

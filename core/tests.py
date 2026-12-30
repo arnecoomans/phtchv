@@ -107,3 +107,40 @@ class FamilyLabelTests(TestCase):
     """Only the word changes (CMNSD_VISIBILITY_FAMILY_LABEL): 'f' stays 'f'."""
     tag = Tag(visibility='f')
     self.assertEqual(tag.get_visibility_display(), 'Friends')
+
+
+class AccountMenuTests(TestCase):
+  def setUp(self):
+    from photos.models import Album
+    self.user = User.objects.create_user('kim', password='x', first_name='Kim', last_name='Jansen')
+    self.staff = User.objects.create_superuser('staff', password='x')
+    self.album = Album.objects.create(title='Parijs', year=2008, user=self.staff, status='p')
+
+  def test_menu_for_signed_in(self):
+    self.client.force_login(self.user)
+    response = self.client.get(reverse('core:home'))
+    self.assertContains(response, 'Kim Jansen')
+    self.assertContains(response, reverse('profile'))
+    self.assertContains(response, reverse('logout'))
+    self.assertNotContains(response, reverse('admin:index'))
+
+  def test_staff_get_admin_and_housekeeping(self):
+    self.client.force_login(self.staff)
+    response = self.client.get(reverse('core:home'))
+    self.assertContains(response, reverse('admin:index'))
+    self.assertContains(response, reverse('photos:housekeeping'))
+
+  def test_edit_this_in_admin_uses_the_sites_word(self):
+    self.client.force_login(self.staff)
+    response = self.client.get(self.album.get_absolute_url())
+    self.assertContains(response, reverse('admin:photos_album_change', args=[self.album.pk]))
+    self.assertContains(response, 'Edit this event in the admin')
+
+  def test_no_edit_this_link_for_others(self):
+    self.client.force_login(self.user)
+    response = self.client.get(self.album.get_absolute_url())
+    self.assertNotContains(response, reverse('admin:photos_album_change', args=[self.album.pk]))
+
+  def test_profile_page(self):
+    self.client.force_login(self.user)
+    self.assertEqual(self.client.get(reverse('profile')).status_code, 200)

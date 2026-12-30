@@ -6,10 +6,16 @@ from django.utils.translation import gettext_lazy as _
 
 from django.urls import reverse
 
-from cmnsd.api.registry import api_model
+from django.contrib import messages
+from django.utils.translation import gettext, ngettext
+
+from cmnsd.api.registry import api_action, api_model
+from cmnsd.edit.log import log_change
+from cmnsd.edit.mode import require_can_edit
 from cmnsd.models.access import filter_accessible
 from cmnsd.models.mixins import (
   TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin, PartialDateMixin,
+  EditableRelationsMixin,
 )
 
 from core.models import CommentableMixin
@@ -21,12 +27,14 @@ class AlbumQuerySet(models.QuerySet):
     return filter_accessible(self, request)
 
   def with_cover(self, request):
-    """Annotates cover_token (the cover if this viewer may see it, else
-    the first photo they may see) and photo_count (the photos they may
-    see) - one query for a whole list."""
+    """Annotates cover_token and cover_status (the cover if this viewer may
+    see it, else the first photo they may see) and photo_count (the photos
+    they may see) - one query for a whole list."""
     photos = Photo.objects.visible_to(request).filter(album=models.OuterRef('pk'))
+    cover = photos.order_by('-is_cover', 'order', 'taken_at', 'pk')
     return self.annotate(
-      cover_token=models.Subquery(photos.order_by('-is_cover', 'order', 'taken_at', 'pk').values('token')[:1]),
+      cover_token=models.Subquery(cover.values('token')[:1]),
+      cover_status=models.Subquery(cover.values('status')[:1]),
       photo_count=models.Subquery(
         photos.order_by().values('album').annotate(count=models.Count('pk')).values('count')[:1],
         output_field=models.IntegerField(),
@@ -36,7 +44,7 @@ class AlbumQuerySet(models.QuerySet):
 
 @api_model(search_fields=['title', 'description'])
 class Album(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin,
-            PartialDateMixin, CommentableMixin, models.Model):
+            PartialDateMixin, EditableRelationsMixin, CommentableMixin, models.Model):
   """One occasion: a date, a location, a set of photos. What a site calls
   it comes from PHTCHV_TERMS['album'] (N8: event).
 
@@ -63,6 +71,22 @@ class Album(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, 
 
   objects = AlbumQuerySet.as_manager()
 
+  # Edit mode: the page's blocks (album/blocks/<name>.html) and their forms.
+  api_edit_forms = {
+    'title': 'photos.forms.AlbumTitleForm',
+    'date': 'photos.forms.AlbumDateForm',
+    'location': 'photos.forms.AlbumLocationForm',
+    'description': 'photos.forms.AlbumDescriptionForm',
+    'status': 'photos.forms.AlbumStatusForm',
+    'visibility': 'photos.forms.AlbumVisibilityForm',
+  }
+  # Edit mode: linked on the page (EditableRelationsMixin); a name without a
+  # match makes a new, published one.
+  api_editable_relations = {
+    'groups': {'create': {'status': 'p'}},
+    'tags': {'create': {'status': 'p'}},
+  }
+
   class Meta:
     ordering = ['-year', '-month', '-day', 'title']
     verbose_name = _('album')
@@ -83,6 +107,26 @@ class Album(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, 
     start = self.as_date()
     if self.end_date and start and self.end_date < start:
       raise ValidationError({'end_date': _("The end date can't be before the start.")})
+
+  @property
+  def looks_unpublished(self):
+    """Draft or revoked - the album, or the photo on its card (with_cover):
+    shown in gray to the few who see it."""
+    return self.needs_attention or getattr(self, 'cover_status', None) in (StatusMixin.Status.CONCEPT, StatusMixin.Status.REVOKED)
+
+  @api_action()
+  def set_photos(self, request, data):
+    """data: {status: c/p/r} or {visibility: p/c/f/q} - for all this album's
+    photos (deleted ones stay deleted)."""
+    from .services.curation import set_photos
+    require_can_edit(self, request)
+    field = 'status' if 'status' in data else 'visibility'
+    count, label = set_photos(self, field, data.get(field))
+    log_change(request, self, f"All photos, {field}: {label} ({count})")
+    messages.success(request, ngettext(
+      "%(count)s photo set to %(value)s.", "%(count)s photos set to %(value)s.", count,
+    ) % {'count': count, 'value': label.lower()})
+    return {'album': self}
 
   def people(self, request):
     """The people in this album's photos that this viewer may see - photos
@@ -116,7 +160,8 @@ class PhotoQuerySet(models.QuerySet):
 
 
 @api_model(search_fields=['caption'])
-class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityMixin, CommentableMixin, models.Model):
+class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityMixin, EditableRelationsMixin,
+            CommentableMixin, models.Model):
   """One image in an album. Found by its token, no slug.
 
   `source_path` (where it was imported from) is never exposed: cmnsd's API
@@ -149,6 +194,16 @@ class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityM
 
   objects = PhotoQuerySet.as_manager()
 
+  api_edit_forms = {
+    'caption': 'photos.forms.PhotoCaptionForm',
+    'location': 'photos.forms.PhotoLocationForm',
+    'status': 'photos.forms.PhotoStatusForm',
+    'visibility': 'photos.forms.PhotoVisibilityForm',
+  }
+  api_editable_relations = {
+    'tags': {'create': {'status': 'p'}},
+  }
+
   class Meta:
     ordering = ['album', 'order', 'taken_at', 'pk']
     verbose_name = _('photo')
@@ -175,6 +230,40 @@ class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityM
   def effective_location(self):
     """Its own location, else the album's."""
     return self.location or self.album.location
+
+  # --- curating (edit mode; photos/services/curation.py) ---------------
+
+  @api_action()
+  def set_cover(self, request, data):
+    """This photo as its album's cover."""
+    from .services.curation import set_cover
+    require_can_edit(self.album, request)
+    set_cover(self)
+    log_change(request, self.album, f"Cover: photo {self.token}")
+    messages.success(request, gettext("Cover set."))
+    return {'photo': self}
+
+  @api_action()
+  def tag_person(self, request, data):
+    """data: {token} - someone the viewer may see; or {name} - found by
+    name, else made (people.add_person). Answers with their chip."""
+    from .services.curation import person_for, tag_person
+    require_can_edit(self, request)
+    person, created = person_for(request, token=data.get('token'), name=data.get('name'))
+    appearance = tag_person(self, person, request.user)
+    log_change(request, self, f"Tagged: {person}")
+    messages.success(request, gettext("%(person)s added.") % {'person': person} if not created else gettext("%(person)s created and added.") % {'person': person})
+    return {'appearance': appearance, 'object': person}
+
+  @api_action()
+  def untag_person(self, request, data):
+    """data: {token} - the person; their record stays."""
+    from .services.curation import untag_person
+    require_can_edit(self, request)
+    untag_person(self, data.get('token'))
+    log_change(request, self, f"Untagged: {data.get('token')}")
+    messages.success(request, gettext("Removed."))
+    return {}
 
 
 class AppearanceQuerySet(models.QuerySet):

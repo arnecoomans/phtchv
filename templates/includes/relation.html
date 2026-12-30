@@ -1,0 +1,20 @@
+{% load edit_mode %}
+{% comment %}
+  A relation as chips, editable in edit mode: a "×" per chip, a picker to
+  add. Not shown at all when empty and not editing.
+  Context: objects, label, editing, request; for editing: model, owner,
+  relation, picker_model, can_create; optional add_action / remove_action
+  (default link / unlink) for a relation with its own actions.
+{% endcomment %}
+{% if objects or editing %}
+  <div class="ph-pills ph-relation">
+    {% if label %}<span class="ph-pills__label">{{ label|capfirst }}</span>{% endif %}
+    <span class="ph-relation__chips" id="relation-{{ model }}-{{ relation }}">
+      {% for object in objects %}{% include 'includes/chip.html' %}{% endfor %}
+    </span>
+    {% if editing %}
+      {% blocktranslate asvar add_label with what=label %}add {{ what }}{% endblocktranslate %}
+      {% include 'cmnsd/edit/link_picker.html' with target='#relation-'|add:model|add:'-'|add:relation label=add_label|capfirst placeholder=add_label|capfirst exclude=objects|tokens action=add_action|default:'link' %}
+    {% endif %}
+  </div>
+{% endif %}

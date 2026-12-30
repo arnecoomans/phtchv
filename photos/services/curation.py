@@ -1,0 +1,114 @@
+"""Changes made while curating: who's in a photo, which is the cover,
+the status or visibility of all photos in an album at once."""
+from django.contrib.admin.models import ADDITION, LogEntry
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import Count
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from people.models import Person
+from ..models import Appearance, Photo
+
+
+def set_cover(photo):
+  """Makes `photo` its album's cover - the one before stops being it."""
+  with transaction.atomic():
+    Photo.objects.filter(album=photo.album_id, is_cover=True).exclude(pk=photo.pk).update(is_cover=False)
+    Photo.objects.filter(pk=photo.pk).update(is_cover=True)
+  photo.is_cover = True
+
+
+def bulk_photo_choices():
+  """{field: [(value, label)]} - what all of an album's photos can be set to
+  at once. Deleting goes one by one. Labels from the fields' choices (level
+  'f' as the site calls it)."""
+  def choices(field):
+    return [(value, str(label)) for value, label in Photo._meta.get_field(field).flatchoices]
+  return {
+    'status': [choice for choice in choices('status') if choice[0] != Photo.Status.DELETED],
+    'visibility': choices('visibility'),
+  }
+
+
+def bulk_photo_state(album):
+  """[(field, [{value, label, count, changes}])] for the album page: per
+  value, how many of the album's photos (deleted ones left out) have it
+  now, and how many setting all to it would change."""
+  photos = album.photos.exclude(status=Photo.Status.DELETED)
+  total = photos.count()
+  state = []
+  for field, choices in bulk_photo_choices().items():
+    counts = dict(photos.values_list(field).annotate(n=Count('pk')).values_list(field, 'n'))
+    state.append((field, [
+      {'value': value, 'label': label, 'count': counts.get(value, 0), 'changes': total - counts.get(value, 0)}
+      for value, label in choices
+    ]))
+  return state
+
+
+def photos_to_change(album, field, value):
+  """The album's photos that setting all to `value` would change - deleted
+  photos left out: those are on their way to housekeeping."""
+  return album.photos.exclude(status=Photo.Status.DELETED).exclude(**{field: value})
+
+
+def set_photos(album, field, value):
+  """Sets `field` (status or visibility) of all the album's photos, but
+  deleted ones, to `value`.
+
+  Raises:
+    ValidationError: for a field or value not in bulk_photo_choices().
+
+  Returns:
+    (number of photos changed, the value's label).
+  """
+  label = dict(bulk_photo_choices().get(field, [])).get(value)
+  if label is None:
+    raise ValidationError(_("That can't be set for all photos at once."))
+  count = photos_to_change(album, field, value).update(**{field: value, 'date_modified': timezone.now()})
+  return count, label
+
+
+def person_for(request, token=None, name=None):
+  """The person to tag: one the viewer may see, by token - or, by name, the
+  visible one called that, else a new one (needs people.add_person).
+
+  Returns:
+    (person, created).
+  """
+  visible = Person.objects.visible_to(request)
+  if token:
+    person = visible.filter(token=token).first()
+    if person is None:
+      raise ValidationError(_("That wasn't found."))
+    return person, False
+  name = (name or '').strip()
+  if not name:
+    raise ValidationError(_("That wasn't found."))
+  existing = visible.filter(name__iexact=name).first()
+  if existing:
+    return existing, False
+  if not request.user.has_perm('people.add_person'):
+    raise PermissionDenied(_("You may not add someone new."))
+  person = Person.objects.create(name=name, user=request.user, status=Person.Status.PUBLISHED)
+  LogEntry.objects.log_actions(request.user.pk, [person], ADDITION, change_message="Created while tagging", single_object=True)
+  return person, True
+
+
+def tag_person(photo, person, user):
+  """Records that `person` is in `photo`.
+
+  Raises:
+    ValidationError: when they're tagged already.
+  """
+  appearance, created = Appearance.objects.get_or_create(photo=photo, person=person, defaults={'user': user})
+  if not created:
+    raise ValidationError(_("%(person)s is tagged already.") % {'person': person})
+  return appearance
+
+
+def untag_person(photo, person_token):
+  deleted, _rows = Appearance.objects.filter(photo=photo, person__token=person_token or '').delete()
+  if not deleted:
+    raise ValidationError(_("That isn't tagged."))

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load core_tags %}
+
+{% block title %}{% translate "housekeeping"|capfirst %} - {{ site_name }}{% endblock %}
+
+{% block content %}
+  <h1 class="ph-page-title">{% translate "housekeeping"|capfirst %}</h1>
+  <p class="ph-muted">{% translate "What deleting and importing left behind. Deleted items stay restorable in the admin (click one) until they're removed here." %}</p>
+
+  <section class="ph-section">
+    <h2 class="ph-section__title">{% translate "deleted items" %}</h2>
+    {% for label, rows, count in deleted %}
+      <h3 class="ph-housekeeping__kind">{{ label|capfirst }} <span class="ph-muted">({{ count }})</span></h3>
+      <ul class="ph-housekeeping__list">
+        {% for row in rows %}<li>{% admin_change row as admin %}{% if admin %}<a href="{{ admin.url }}" title="{% translate 'look or restore in the admin'|capfirst %}">{{ row }}</a>{% else %}{{ row }}{% endif %} <span class="ph-muted">· {% blocktranslate with when=row.date_modified|timesince %}deleted {{ when }} ago{% endblocktranslate %}</span></li>{% endfor %}
+        {% if count > rows|length %}<li class="ph-muted">{% translate "and more" %}</li>{% endif %}
+      </ul>
+    {% empty %}
+      <p class="ph-empty">{% translate "None." %}</p>
+    {% endfor %}
+  </section>
+
+  <section class="ph-section">
+    <h2 class="ph-section__title">{% translate "files no photo uses" %}</h2>
+    {% if orphans %}
+      <p>{% blocktranslate count count=orphans|length %}{{ count }} file, older than a day - left by an import that broke off.{% plural %}{{ count }} files, older than a day - left by an import that broke off.{% endblocktranslate %}</p>
+      <ul class="ph-housekeeping__list">{% for name in orphans|slice:":20" %}<li><code>{{ name }}</code></li>{% endfor %}</ul>
+    {% else %}
+      <p class="ph-empty">{% translate "None." %}</p>
+    {% endif %}
+  </section>
+
+  <section class="ph-section">
+    <h2 class="ph-section__title">{% translate "comments on something that's gone" %}</h2>
+    <p class="{% if not orphan_comments %}ph-empty{% endif %}">{{ orphan_comments|default:_("None.") }}</p>
+  </section>
+
+  {% if removable %}
+    <form method="post" onsubmit="return confirm('{% translate "Remove all of the above for good? This can't be undone." %}')">
+      {% csrf_token %}
+      <button type="submit" class="ph-button"><i class="bi bi-trash"></i> {% translate "remove the above for good"|capfirst %}</button>
+    </form>
+  {% endif %}
+
+  <section class="ph-section">
+    <h2 class="ph-section__title">{% translate "photos without their file" %}</h2>
+    <p class="ph-muted">{% translate "Report only - what's right depends on why: restore the file, or delete the photo." %}</p>
+    {% for photo in missing %}
+      {% if forloop.first %}<ul class="ph-housekeeping__list">{% endif %}
+      <li><a href="{% url 'admin:photos_photo_change' photo.pk %}">{{ photo.album }} #{{ photo.order }}</a> <span class="ph-muted">{{ photo.source_path }}</span></li>
+      {% if forloop.last %}</ul>{% endif %}
+    {% empty %}
+      <p class="ph-empty">{% translate "None." %}</p>
+    {% endfor %}
+  </section>
+
+  <section class="ph-section">
+    <h2 class="ph-section__title">{% blocktranslate with what=terms.album_plural %}{{ what }} without photos{% endblocktranslate %}</h2>
+    {% for album in empty_albums %}
+      {% if forloop.first %}<ul class="ph-housekeeping__list">{% endif %}
+      <li><a href="{{ album.get_absolute_url }}">{{ album }}</a> <span class="ph-muted">· {{ album.get_status_display }}</span></li>
+      {% if forloop.last %}</ul>{% endif %}
+    {% empty %}
+      <p class="ph-empty">{% translate "None." %}</p>
+    {% endfor %}
+  </section>
+{% endblock %}

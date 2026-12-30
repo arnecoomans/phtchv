@@ -29,6 +29,14 @@ class TokenDetailView(DetailView):
   def get_queryset(self):
     return self.model.objects.visible_to(self.request)
 
+  def get_context_data(self, **kwargs):
+    """`editing`: edit mode on, and this viewer may change the object -
+    the page then shows its edit controls."""
+    from cmnsd.edit.mode import can_edit, is_edit_mode
+    context = super().get_context_data(**kwargs)
+    context['editing'] = is_edit_mode(self.request) and can_edit(self.object, self.request.user)
+    return context
+
   def get(self, request, *args, **kwargs):
     self.object = self.get_object()
     slug = getattr(self.object, 'slug', None)

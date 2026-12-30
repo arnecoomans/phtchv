@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="{% static 'cmnsd.css/messages.css' %}">
     <link rel="stylesheet" href="{% static 'cmnsd.css/cmnsd.branding.css' %}">
     <link rel="stylesheet" href="{% static 'css/phtchv/base.css' %}">
+    {% if can_edit_mode %}<link rel="stylesheet" href="{% static 'css/phtchv/edit.css' %}">{% endif %}
     {% block theme_css %}{% endblock %}
     {% block template_css %}{% endblock %}
 

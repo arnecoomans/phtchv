@@ -1,0 +1,8 @@
+{% load places_tags %}
+{% with location=photo.effective_location|visible_location:request %}
+  {% if location %}
+    <a href="{{ location.get_absolute_url }}">{{ location|location_name:request }}</a>{% if edit_mode and not photo.location %} <small class="ph-muted">({% translate "the album's" %})</small>{% endif %}
+  {% elif edit_mode %}
+    <span class="edit-block__empty">{% blocktranslate with what=terms.location %}no {{ what }}{% endblocktranslate %}</span>
+  {% endif %}
+{% endwith %}

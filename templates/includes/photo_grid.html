@@ -2,7 +2,7 @@
 {% load photos_tags %}
 <div class="ph-photo-grid">
   {% for photo in photos %}
-    <a class="ph-photo-grid__item" id="photo-{{ photo.token }}" href="{{ photo.get_absolute_url }}"{% if photo.caption %} title="{{ photo.caption|truncatechars:120 }}"{% endif %}>
+    <a class="ph-photo-grid__item{% if photo.needs_attention %} ph-unpublished{% endif %}" id="photo-{{ photo.token }}" href="{{ photo.get_absolute_url }}"{% if photo.caption %} title="{{ photo.caption|truncatechars:120 }}"{% endif %}>
       <img src="{{ photo|thumb_url:'square' }}" alt="{{ photo.caption|truncatechars:120 }}" loading="lazy">
     </a>
   {% empty %}

@@ -1,22 +1,29 @@
 {% extends 'base.html' %}
-{% load places_tags markdown %}
 
 {% block title %}{{ album.title }} - {{ site_name }}{% endblock %}
 
 {% block content %}
   {% block album_header %}
     <header class="ph-object-header">
-      <div class="ph-object-header__kicker">{{ terms.album|capfirst }} · {{ album.partial_date_display }}{% if album.end_date %} – {{ album.end_date|date:"j F Y" }}{% endif %}</div>
-      <h1 class="ph-page-title">{{ album.title }}</h1>
-      {% if location %}<div class="ph-object-header__meta"><i class="bi bi-geo-alt"></i> <a href="{{ location.get_absolute_url }}">{{ location|location_name:request }}</a></div>{% endif %}
-      {% if album.description %}<div class="ph-description">{{ album.description|markdown:request }}</div>{% endif %}
+      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='date' %}
+      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='title' %}
+      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='location' %}
+      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='description' %}
     </header>
+  {% endblock %}
+
+  {% block album_state %}
+    <div class="ph-state">
+      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='status' choice=True %}
+      {% include 'cmnsd/edit/block.html' with model='album' obj=album block='visibility' choice=True %}
+      {% if editing %}{% include 'album/bulk_photos.html' %}{% endif %}
+    </div>
   {% endblock %}
 
   {% block album_relations %}
     {% include 'includes/pills.html' with objects=people label=terms.person_plural %}
-    {% include 'includes/pills.html' with objects=groups label=terms.person_group_plural %}
-    {% include 'includes/pills.html' with objects=tags label=_("tags") %}
+    {% include 'includes/relation.html' with objects=groups label=terms.person_group_plural model='album' owner=album relation='groups' picker_model='persongroup' can_create=perms.people.add_persongroup %}
+    {% include 'includes/relation.html' with objects=tags label=_("tags") model='album' owner=album relation='tags' picker_model='tag' can_create=perms.core.add_tag %}
   {% endblock %}
 
   {% block album_photos %}

@@ -2,7 +2,7 @@
 {% load places_tags %}
 <div class="ph-album-grid">
   {% for album in albums %}
-    <a class="ph-album-card" href="{{ album.get_absolute_url }}">
+    <a class="ph-album-card{% if album.looks_unpublished %} ph-unpublished{% endif %}" href="{{ album.get_absolute_url }}">
       <div class="ph-album-card__cover">
         {% if album.cover_token %}
           <img src="{% url 'photos:thumbnail' album.cover_token 'square' %}" alt="" loading="lazy">
@@ -11,7 +11,7 @@
         {% endif %}
       </div>
       <div class="ph-album-card__body">
-        <div class="ph-album-card__date">{{ album.partial_date_display }}</div>
+        <div class="ph-album-card__date">{{ album.partial_date_display }}{% if album.needs_attention %} · <span class="ph-badge">{{ album.get_status_display }}</span>{% endif %}</div>
         <div class="ph-album-card__title">{{ album.title }}</div>
         <div class="ph-album-card__meta">
           {% if album.location %}{{ album.location|location_name:request }} · {% endif %}{{ album.photo_count|default:0 }} {% if album.photo_count == 1 %}{{ terms.photo }}{% else %}{{ terms.photo_plural }}{% endif %}

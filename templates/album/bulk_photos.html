@@ -1,0 +1,27 @@
+{% comment %}
+  Edit mode, album page: set the status or visibility of all its photos at
+  once (Album.set_photos). A button counts the photos that have its value
+  now; the one all photos have is pressed. Clicking sets all to it.
+  Context: album, bulk_photos [(field, [{value, label, count, changes}])], terms.
+{% endcomment %}
+<div class="ph-bulk">
+  {% for field, choices in bulk_photos %}
+    <div class="edit-choices">
+      <span class="edit-choices__label">{% if field == 'status' %}{% blocktranslate with what=terms.photo_plural %}status of all {{ what }}{% endblocktranslate %}{% else %}{% blocktranslate with what=terms.photo_plural %}visibility of all {{ what }}{% endblocktranslate %}{% endif %}</span>
+      <span class="edit-choices__options" role="group">
+        {% for choice in choices %}
+          {% if choice.changes %}
+            <button type="button" class="choice-btn" name="{{ field }}" value="{{ choice.value }}"
+              data-cmnsd-action="set_photos" data-model="album" data-object-token="{{ album.token }}" data-cmnsd-insert="reload"
+              title="{% blocktranslate with value=choice.label|lower count count=choice.changes %}Set {{ count }} more to {{ value }}{% plural %}Set {{ count }} more to {{ value }}{% endblocktranslate %}"
+              {% if choice.value == 'r' %}data-cmnsd-confirm="{% blocktranslate with one=terms.photo many=terms.photo_plural count count=choice.changes %}Revoke {{ count }} {{ one }}?{% plural %}Revoke {{ count }} {{ many }}?{% endblocktranslate %}"{% endif %}>
+              {{ choice.label|capfirst }}{% if choice.count %} <span class="ph-bulk__count">{{ choice.count }}</span>{% endif %}
+            </button>
+          {% else %}
+            <span class="choice-btn is-active" aria-current="true" title="{% translate 'All have this' %}"><i class="bi bi-check2"></i> {{ choice.label|capfirst }} <span class="ph-bulk__count">{% translate "all" %}</span></span>
+          {% endif %}
+        {% endfor %}
+      </span>
+    </div>
+  {% endfor %}
+</div>

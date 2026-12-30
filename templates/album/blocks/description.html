@@ -1,0 +1,6 @@
+{% load markdown %}
+{% if album.description %}
+  <div class="ph-description">{{ album.description|markdown:request }}</div>
+{% elif edit_mode %}
+  <p class="edit-block__empty">{% translate "no description" %}</p>
+{% endif %}

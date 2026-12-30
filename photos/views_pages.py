@@ -4,9 +4,11 @@ from itertools import groupby
 from django.views.generic import ListView
 
 from core.models import Tag
+from cmnsd.edit.mode import can_edit
+
 from core.views import TokenDetailView
-from places.locations import if_visible
 from .models import Album, Appearance, Photo
+from .services.curation import bulk_photo_state
 
 
 class AlbumListView(ListView):
@@ -36,10 +38,11 @@ class AlbumDetailView(TokenDetailView):
     context.update({
       'photos': album.photos.visible_to(request).in_order(),
       'people': album.people(request),
-      'location': if_visible(album.location, request),
       'groups': album.groups.visible_to(request),
       'tags': Tag.objects.visible_to(request).filter(albums=album),
     })
+    if context['editing']:
+      context['bulk_photos'] = bulk_photo_state(album)
     return context
 
 
@@ -64,8 +67,17 @@ class PhotoDetailView(TokenDetailView):
       'next_token': siblings[index + 1][1] if index + 1 < len(siblings) else None,
       'position': index + 1,
       'total': len(siblings),
-      'appearances': Appearance.objects.visible_to(request).filter(photo=photo).select_related('person'),
-      'location': if_visible(photo.effective_location, request),
+      'people': self._people(photo),
+      'can_edit_album': can_edit(photo.album, request.user),
       'tags': Tag.objects.visible_to(request).filter(photos=photo),
     })
     return context
+
+  def _people(self, photo):
+    """Who's in it, as far as this viewer may see - with the note of their
+    appearance ("on stage") on each."""
+    people = []
+    for appearance in Appearance.objects.visible_to(self.request).filter(photo=photo).select_related('person'):
+      appearance.person.appearance_note = appearance.note
+      people.append(appearance.person)
+    return people

@@ -16,7 +16,7 @@ User = get_user_model()
 SIZES = {'square': {'geometry': '20x20', 'crop': 'center'}, 'large': {'geometry': '50x50', 'upscale': False}}
 
 
-class PageTestCase(TestCase):
+class PageFixture:
   """An owner, a stranger, a published album at a venue in a city, photos."""
 
   def setUp(self):
@@ -47,6 +47,10 @@ class PageTestCase(TestCase):
     if user:
       self.client.force_login(user)
     return self.client.get(url)
+
+
+class PageTestCase(PageFixture, TestCase):
+  pass
 
 
 class AlbumPageTests(PageTestCase):
@@ -115,6 +119,32 @@ class AlbumPageTests(PageTestCase):
     self.venue.visibility = 'q'
     self.venue.save()
     self.assertNotContains(self.get(self.album.get_absolute_url(), self.stranger), 'Sugarfactory')
+
+
+class UnpublishedLookTests(PageTestCase):
+  """Drafts and revoked photos in gray (.ph-unpublished) - for whoever sees them."""
+
+  def test_draft_photo_gray_in_grid_and_page(self):
+    draft = self.photo(status='c')
+    self.assertContains(self.get(self.album.get_absolute_url(), self.owner), 'ph-unpublished')
+    self.assertContains(self.get(draft.get_absolute_url(), self.owner), 'ph-photo ph-unpublished')
+
+  def test_published_photo_in_colour(self):
+    photo = self.photo()
+    self.assertNotContains(self.get(self.album.get_absolute_url(), self.owner), 'ph-unpublished')
+    self.assertNotContains(self.get(photo.get_absolute_url(), self.owner), 'ph-unpublished')
+
+  def test_draft_album_card_gray_with_badge(self):
+    self.photo()
+    self.album.status = 'c'
+    self.album.save()
+    response = self.get(reverse('photos:album_list'), self.owner)
+    self.assertContains(response, 'ph-album-card ph-unpublished')
+    self.assertContains(response, 'Concept')
+
+  def test_card_gray_when_its_cover_is_a_draft(self):
+    self.photo(status='c', is_cover=True)
+    self.assertContains(self.get(reverse('photos:album_list'), self.owner), 'ph-album-card ph-unpublished')
 
 
 class PhotoPageTests(PageTestCase):

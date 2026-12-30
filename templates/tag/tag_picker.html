@@ -1,0 +1,16 @@
+{% load text_filters %}
+{% comment %}Picker rows (GET api/tag/?q=...&format=picker - cmnsd.js picker.js). data-picker-name: the exact-match check.{% endcomment %}
+{% with shown=tag_list|slice:":20" %}
+  {% if shown %}
+    <ul class="picker-results">
+      {% for item in shown %}
+        <li data-picker-row>
+          <button type="button" class="picker-result" data-picker-choose="{{ item.token }}" data-picker-name="{{ item.name }}">
+            <i class="bi bi-tag"></i>
+            <span class="picker-result__name">{% highlight_search search_query %}{{ item }}{% endhighlight_search %}</span>
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endwith %}

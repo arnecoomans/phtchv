@@ -1,0 +1,7 @@
+{% comment %}
+  A linked object as a chip; in edit mode with its "×" (cmnsd/edit/unlink.html).
+  Context: object, editing; for the "×": model, owner, relation, remove_action (default unlink).
+{% endcomment %}
+{% if editing %}<span class="chip-edit">{% endif %}
+{% if object.get_absolute_url %}<a class="ph-pill" href="{{ object.get_absolute_url }}">{{ object.name|default:object }}{% if object.appearance_note %} <small>({{ object.appearance_note }})</small>{% endif %}</a>{% else %}<span class="ph-pill">{{ object.name|default:object }}</span>{% endif %}
+{% if editing %}{% include 'cmnsd/edit/unlink.html' with action=remove_action|default:'unlink' %}</span>{% endif %}
