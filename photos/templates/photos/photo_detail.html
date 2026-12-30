@@ -37,9 +37,11 @@
       <dl class="ph-facts">
         <dt>{{ terms.album|capfirst }}</dt><dd><a href="{{ album.get_absolute_url }}">{{ album }}</a></dd>
         <dt>{{ terms.location|capfirst }}</dt><dd>{% include 'cmnsd/edit/block.html' with model='photo' obj=photo block='location' %}</dd>
-        {% if photo.taken_at %}<dt>{% translate "taken"|capfirst %}</dt><dd>{{ photo.taken_at|date:"j F Y, H:i" }}</dd>{% endif %}
-        {% if photo.camera %}<dt>{% translate "camera"|capfirst %}</dt><dd>{{ photo.camera }}</dd>{% endif %}
-        {% if photo.width %}<dt>{% translate "size"|capfirst %}</dt><dd>{{ photo.width }} × {{ photo.height }}</dd>{% endif %}
+        {% if user.is_authenticated %}{# when, with what, how big: for signed-in visitors only #}
+          {% if photo.taken_at %}<dt>{% translate "taken"|capfirst %}</dt><dd>{{ photo.taken_at|date:"j F Y, H:i" }}</dd>{% endif %}
+          {% if photo.camera %}<dt>{% translate "camera"|capfirst %}</dt><dd>{{ photo.camera }}</dd>{% endif %}
+          {% if photo.width %}<dt>{% translate "size"|capfirst %}</dt><dd>{{ photo.width }} × {{ photo.height }}</dd>{% endif %}
+        {% endif %}
       </dl>
     </section>
   {% endblock %}

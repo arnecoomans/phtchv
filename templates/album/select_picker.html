@@ -1,5 +1,6 @@
-{% comment %}One picker of the select bar (album/select_bar.html): kind, picker_model, label, can_create, album.{% endcomment %}
-<form class="picker picker--inline ph-select__picker" data-cmnsd-picker="{{ picker_model }}"{% if can_create %} data-picker-create="+ {% translate 'create'|capfirst %}"{% endif %}
+{% comment %}One picker of the select bar (album/select_bar.html): kind, picker_model, label, can_create, album.
+  data-picker-repeat: the selection changes between choices, so a chosen one stays on offer.{% endcomment %}
+<form class="picker picker--inline ph-select__picker" data-cmnsd-picker="{{ picker_model }}" data-picker-repeat{% if can_create %} data-picker-create="+ {% translate 'create'|capfirst %}"{% endif %}
       data-cmnsd-action="tag_photos" data-model="album" data-object-token="{{ album.token }}">
   <label class="picker__label"><span class="visually-hidden">{{ label }}</span>
     <input type="search" data-picker-input autocomplete="off" placeholder="{{ label|capfirst }}">

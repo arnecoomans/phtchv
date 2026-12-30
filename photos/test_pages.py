@@ -1,9 +1,11 @@
+import datetime
 import io
 import shutil
 import tempfile
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from django.urls import reverse
 
 from core.testing.images import image_bytes
@@ -172,6 +174,22 @@ class PhotoPageTests(PageTestCase):
     self.assertContains(response, '1 / 2')
     self.assertContains(response, third.get_absolute_url())
     self.assertNotContains(response, hidden.token)
+
+  def test_camera_facts_only_for_signed_in(self):
+    Album.objects.filter(pk=self.album.pk).update(visibility='p')
+    photo = self.photo(visibility='p')
+    photo.camera = 'NIKON D40'
+    photo.taken_at = timezone.make_aware(datetime.datetime(2007, 9, 17, 2, 45))
+    photo.save()
+    signed_in = self.get(photo.get_absolute_url(), self.stranger)
+    self.assertContains(signed_in, 'NIKON D40')
+    self.assertContains(signed_in, '17 September 2007')
+    self.assertContains(signed_in, f'{photo.width} × {photo.height}')
+    signed_out = self.get(photo.get_absolute_url())
+    self.assertEqual(signed_out.status_code, 200)
+    self.assertNotContains(signed_out, 'NIKON D40')
+    self.assertNotContains(signed_out, '17 September 2007')
+    self.assertNotContains(signed_out, f'{photo.width} × {photo.height}')
 
   def test_hidden_photo_404(self):
     self.assertEqual(self.get(self.photo(visibility='q').get_absolute_url(), self.stranger).status_code, 404)
