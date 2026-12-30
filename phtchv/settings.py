@@ -196,6 +196,14 @@ PHTCHV_TERMS = {
   'photo': (_('photo'), _('photos')),
 }
 
+# Thumbnails made when a photo is added: name -> (width, height, crop).
+# crop: exactly that size, centered; else fitted within it. The stored
+# image itself is the full size, without EXIF.
+PHTCHV_THUMBNAILS = {
+  'square': (600, 600, True),    # grids
+  'large': (1600, 1600, False),  # the photo page
+}
+
 # Where `manage.py import_photos` may read from - nothing outside it.
 IMPORT_ROOT = Path(env('IMPORT_ROOT', default=str(BASE_DIR / 'n8_import')))
 

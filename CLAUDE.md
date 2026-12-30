@@ -16,6 +16,7 @@ Plan and decisions: `docs/PLAN.md`. Read it before substantive work.
 - `people/` - Person (optional `account`), PersonGroup (`members`)
 - `places/` - Location (nestable: "Amsterdam: Paradiso")
 - `photos/` - Album (partial date, people derived from photos), Photo (visible only with its album), Appearance (person in photo)
+- `photos/services/` - `images.py` (recognise, EXIF, upright + strip, resize; no models), `photos.py` (`add_photo`: hash-dedupe, clean copy, thumbnails)
 - `core/testing/` - `request_for(user)` for visibility tests, `images.jpeg_file()` for generated test images
 - `cmnsd/` - git submodule, branch `fmly` (shared with fmly: a change there reaches fmly too)
 - `themes/<THEME>/` - templates and static files of the site's theme; templates fall back to `templates/` (see `themes/README.md`)
