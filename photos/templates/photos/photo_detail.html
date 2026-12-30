@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load places_tags photos_tags markdown %}
+
+{% block title %}{{ album.title }} {{ position }}/{{ total }} - {{ site_name }}{% endblock %}
+{% block body_class %}ph-photo-page{% endblock %}
+
+{% block content %}
+  {% block photo_nav %}
+    <nav class="ph-photo-nav">
+      <a href="{{ album.get_absolute_url }}#photo-{{ photo.token }}" class="ph-photo-nav__album" data-key="Escape" title="{% translate 'back to the overview'|capfirst %} (Esc)"><i class="bi bi-grid-3x3-gap"></i> {{ album.title }}</a>
+      <span class="ph-photo-nav__position">{{ position }} / {{ total }}</span>
+      <span class="ph-photo-nav__steps">
+        {% if previous_token %}<a href="{% url 'photos:photo_detail' previous_token %}" rel="prev" data-key="ArrowLeft" title="{% translate 'previous'|capfirst %}"><i class="bi bi-chevron-left"></i></a>{% endif %}
+        {% if next_token %}<a href="{% url 'photos:photo_detail' next_token %}" rel="next" data-key="ArrowRight" title="{% translate 'next'|capfirst %}"><i class="bi bi-chevron-right"></i></a>{% endif %}
+      </span>
+    </nav>
+  {% endblock %}
+
+  {% block photo_image %}
+    <figure class="ph-photo">
+      <a href="{{ photo.get_image_url }}" title="{% translate 'full size'|capfirst %}">
+        <img src="{{ photo|thumb_url:'large' }}" alt="{{ photo.caption|truncatechars:120 }}"{% if photo.width %} width="{{ photo.width }}" height="{{ photo.height }}"{% endif %}>
+      </a>
+      {% if photo.caption %}<figcaption class="ph-photo__caption">{{ photo.caption|markdown:request }}</figcaption>{% endif %}
+    </figure>
+  {% endblock %}
+
+  {% block photo_details %}
+    <section class="ph-photo-details">
+      {% if appearances %}
+        <div class="ph-pills">
+          <span class="ph-pills__label">{{ terms.person_plural|capfirst }}</span>
+          {% for appearance in appearances %}
+            <a class="ph-pill" href="{{ appearance.person.get_absolute_url }}">{{ appearance.person }}{% if appearance.note %} <small>({{ appearance.note }})</small>{% endif %}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% include 'includes/pills.html' with objects=tags label=_("tags") %}
+      <dl class="ph-facts">
+        <dt>{{ terms.album|capfirst }}</dt><dd><a href="{{ album.get_absolute_url }}">{{ album }}</a></dd>
+        {% if location %}<dt>{{ terms.location|capfirst }}</dt><dd><a href="{{ location.get_absolute_url }}">{{ location|location_name:request }}</a></dd>{% endif %}
+        {% if photo.taken_at %}<dt>{% translate "taken"|capfirst %}</dt><dd>{{ photo.taken_at|date:"j F Y, H:i" }}</dd>{% endif %}
+        {% if photo.camera %}<dt>{% translate "camera"|capfirst %}</dt><dd>{{ photo.camera }}</dd>{% endif %}
+        {% if photo.width %}<dt>{% translate "size"|capfirst %}</dt><dd>{{ photo.width }} × {{ photo.height }}</dd>{% endif %}
+      </dl>
+    </section>
+  {% endblock %}
+{% endblock %}
+
+{% block template_js %}
+  <script>
+    // ← and → step through the album (rel=prev/next), Esc back to its
+    // overview at this photo - not while typing.
+    document.addEventListener('keydown', function (event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || /input|textarea|select/i.test(event.target.tagName)) return;
+      var link = document.querySelector('.ph-photo-nav [data-key="' + event.key + '"]');
+      if (link) window.location = link.href;
+    });
+  </script>
+{% endblock %}

@@ -91,6 +91,18 @@ class ImportTests(ImportTestCase):
     self.run_import(status='p', visibility='f')
     self.assertEqual((Photo.objects.get().status, Photo.objects.get().visibility), ('p', 'f'))
 
+  def test_new_location_follows_status_and_visibility(self):
+    self.image('2007-12-21 Sonar --- Sugarfactory', 'a.jpg')
+    self.run_import(status='p', visibility='f')
+    location = Location.objects.get()
+    self.assertEqual((location.status, location.visibility), ('p', 'f'))
+
+  def test_second_run_changes_nothing_existing(self):
+    self.image('2007-12-21 Sonar --- Sugarfactory', 'a.jpg')
+    self.run_import()
+    self.run_import(status='p')
+    self.assertEqual({Album.objects.get().status, Photo.objects.get().status, Location.objects.get().status}, {'c'})
+
   def test_existing_location_reused(self):
     venue = Location.objects.create(name='Sugarfactory', user=self.owner, status='p')
     self.image('2007-12-21 Sonar --- sugarfactory', 'a.jpg')

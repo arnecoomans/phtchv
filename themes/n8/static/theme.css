@@ -1,16 +1,35 @@
-/* N8: the night. Colours and fonts as variables; layout CSS uses only these. */
+/* N8: the night, still here. Dark, neon accent, photos edge to edge. */
 :root {
-  --phtchv-bg: #0b0b0f;
-  --phtchv-fg: #e8e6e3;
-  --phtchv-muted: #8a8792;
-  --phtchv-accent: #ff3d7f;
+  --phtchv-bg: #08080b;
+  --phtchv-surface: #141419;
+  --phtchv-fg: #ecebf0;
+  --phtchv-muted: #8b8996;
+  --phtchv-line: #26252e;
+  --phtchv-accent: #ff2e88;
+  --phtchv-accent-fg: #08080b;
   --phtchv-font: 'Inter', system-ui, sans-serif;
+  --phtchv-font-display: 'Geist', 'Inter', system-ui, sans-serif;
+  --phtchv-radius: 4px;
+  --phtchv-gap: 3px;
+  --phtchv-grid-min: 160px;
 }
 
-body {
-  background: var(--phtchv-bg);
+::selection { background: var(--phtchv-accent); color: var(--phtchv-accent-fg); }
+
+/* The name glows, a little. */
+.ph-header__brand,
+.ph-intro__title {
   color: var(--phtchv-fg);
-  font-family: var(--phtchv-font);
+  text-shadow: 0 0 18px rgba(255, 46, 136, 0.55), 0 0 2px rgba(255, 46, 136, 0.9);
 }
+.ph-header { border-bottom-color: transparent; }
+.ph-header__nav a:hover { color: var(--phtchv-accent); text-decoration: none; }
 
-a { color: var(--phtchv-accent); }
+/* Photos tight together, like a contact sheet. */
+.ph-photo-grid__item { border-radius: 0; }
+.ph-album-card__cover { box-shadow: 0 0 0 1px var(--phtchv-line); }
+.ph-album-card:hover .ph-album-card__title { color: var(--phtchv-accent); }
+
+/* The photo page: nothing but the photo, on black. */
+.ph-photo-page { background: #000; }
+.ph-photo-page .ph-photo img { border-radius: 0; }

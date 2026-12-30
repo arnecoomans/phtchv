@@ -11,10 +11,18 @@ from cmnsd.models.access import filter_accessible
 from cmnsd.models.mixins import TimestampMixin, StatusMixin, VisibilityMixin, SearchableMixin
 
 
+class TagQuerySet(models.QuerySet):
+  def visible_to(self, request):
+    """The tags this viewer may see (cmnsd status + visibility)."""
+    return filter_accessible(self, request)
+
+
 @api_model(search_fields=['name'])
 class Tag(TimestampMixin, StatusMixin, VisibilityMixin, SearchableMixin, BaseTag):
   """A tag on anything taggable: photos, albums, people, locations.
   Hierarchical (BaseTag): "Genre: Techno" saves as Techno under Genre."""
+
+  objects = TagQuerySet.as_manager()
 
   # Django doesn't merge Meta across abstract bases: without this, Tag takes
   # TimestampMixin's empty Meta and loses BaseTag's ordering and its

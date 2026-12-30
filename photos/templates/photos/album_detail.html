@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load places_tags markdown %}
+
+{% block title %}{{ album.title }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+  {% block album_header %}
+    <header class="ph-object-header">
+      <div class="ph-object-header__kicker">{{ terms.album|capfirst }} · {{ album.partial_date_display }}{% if album.end_date %} – {{ album.end_date|date:"j F Y" }}{% endif %}</div>
+      <h1 class="ph-page-title">{{ album.title }}</h1>
+      {% if location %}<div class="ph-object-header__meta"><i class="bi bi-geo-alt"></i> <a href="{{ location.get_absolute_url }}">{{ location|location_name:request }}</a></div>{% endif %}
+      {% if album.description %}<div class="ph-description">{{ album.description|markdown:request }}</div>{% endif %}
+    </header>
+  {% endblock %}
+
+  {% block album_relations %}
+    {% include 'includes/pills.html' with objects=people label=terms.person_plural %}
+    {% include 'includes/pills.html' with objects=groups label=terms.person_group_plural %}
+    {% include 'includes/pills.html' with objects=tags label=_("tags") %}
+  {% endblock %}
+
+  {% block album_photos %}
+    <section class="ph-section">
+      {% include 'includes/photo_grid.html' %}
+    </section>
+  {% endblock %}
+{% endblock %}

@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from cmnsd.api.registry import api_model
@@ -51,6 +52,9 @@ class Location(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixi
 
   def get_slug_source(self):
     return self.name
+
+  def get_absolute_url(self):
+    return reverse('places:location_detail', kwargs={'token': self.token, 'slug': self.slug})
 
   def clean(self):
     super().clean()

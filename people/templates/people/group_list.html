@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ terms.person_group_plural|capfirst }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+  <h1 class="ph-page-title">{{ terms.person_group_plural|capfirst }}</h1>
+  {% include 'includes/name_list.html' with objects=groups %}
+{% endblock %}

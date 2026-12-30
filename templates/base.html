@@ -13,18 +13,21 @@
     <link href="{% static 'css/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'cmnsd.css/messages.css' %}">
     <link rel="stylesheet" href="{% static 'cmnsd.css/cmnsd.branding.css' %}">
+    <link rel="stylesheet" href="{% static 'css/phtchv/base.css' %}">
     {% block theme_css %}{% endblock %}
     {% block template_css %}{% endblock %}
 
     <title>{% block title %}{% if page_name %}{{ page_name }} - {% endif %}{{ site_name }}{% endblock %}</title>
   </head>
-  <body{% if edit_mode %} class="is-edit-mode"{% endif %}>
+  <body class="{% block body_class %}{% endblock %}{% if edit_mode %} is-edit-mode{% endif %}">
     {% block header %}{% include 'header.html' %}{% endblock %}
     {% include 'cmnsd/messages.html' %}
 
-    <main class="container py-4">
+    <main class="ph-main">
       {% block content %}{% endblock %}
     </main>
+
+    {% block footer %}{% include 'footer.html' %}{% endblock %}
 
     <script type="module">
       import cmnsd from "{% static 'cmnsd.js/index.js' %}";

@@ -21,9 +21,9 @@ class Command(BaseCommand):
     parser.add_argument('--location', help="Location (slug) for new albums, over the folder name's")
     parser.add_argument('--user', help="Owner of what's imported (default: the only superuser)")
     parser.add_argument('--status', choices=['c', 'p'], default=Photo._meta.get_field('status').default,
-                        help="Status of new albums and photos (default: concept)")
+                        help="Status of new albums, photos and locations (default: concept)")
     parser.add_argument('--visibility', choices=['p', 'c', 'f', 'q'], default=Photo._meta.get_field('visibility').default,
-                        help="Visibility of new albums and photos (default: community)")
+                        help="Visibility of new albums, photos and locations (default: community)")
     parser.add_argument('--no-thumbnails', action='store_true', help="Leave thumbnails to their first view (or manage.py thumbnails)")
     parser.add_argument('--dry-run', action='store_true', help="Show what would happen, write nothing")
     parser.add_argument('--pending', action='store_true',

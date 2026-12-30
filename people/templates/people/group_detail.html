@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load markdown %}
+
+{% block title %}{{ group.name }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+  <header class="ph-object-header">
+    <div class="ph-object-header__kicker">{{ terms.person_group|capfirst }}</div>
+    <h1 class="ph-page-title">{{ group.name }}</h1>
+    {% if group.description %}<div class="ph-description">{{ group.description|markdown:request }}</div>{% endif %}
+  </header>
+  {% include 'includes/pills.html' with objects=members label=terms.person_plural %}
+  {% include 'includes/pills.html' with objects=tags label=_("tags") %}
+  <section class="ph-section">
+    <h2 class="ph-section__title">{{ terms.album_plural|capfirst }}</h2>
+    {% include 'includes/album_grid.html' %}
+  </section>
+{% endblock %}

@@ -9,7 +9,9 @@ handler500 = 'cmnsd.views.errors.server_error'
 
 urlpatterns = [
   path('', include('core.urls')),
-  path('photos/', include('photos.urls')),
+  path('', include('photos.urls')),
+  path('', include('people.urls')),
+  path('', include('places.urls')),
   path('api/', include('cmnsd.api_urls')),
   path('admin/', admin.site.urls),
   path('accounts/', include('cmnsd.auth_urls')),

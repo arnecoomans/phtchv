@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ terms.location_plural|capfirst }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+  <h1 class="ph-page-title">{{ terms.location_plural|capfirst }}</h1>
+  <ul class="ph-name-list">
+    {% for location, name in locations %}
+      <li><a href="{{ location.get_absolute_url }}">{{ name }}</a></li>
+    {% empty %}
+      <li class="ph-empty">{% translate "Nothing to show." %}</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -17,6 +17,10 @@ Plan and decisions: `docs/PLAN.md`. Read it before substantive work.
 - `places/` - Location (nestable: "Amsterdam: Paradiso")
 - `photos/` - Album (partial date, people derived from photos), Photo (visible only with its album), Appearance (person in photo)
 - `photos/services/` - `images.py` (recognise, EXIF, upright + strip, resize; no models), `photos.py` (`add_photo`: hash-dedupe, clean copy), `thumbnails.py` (sorl, named sizes), `folders.py` (folder name → date/title/location), `importer.py`
+- Pages: `core.views.TokenDetailView` (token finds, slug redirects, hidden 404s) for every detail page; `photos/views_pages.py`, `people/views.py`, `places/views.py`; URLs `albums/`, `photos/<token>/`, `people/`, `groups/`, `locations/`
+- `templates/` - `base.html`, `header.html`, `includes/` (album_grid, photo_grid, pills, name_list); app templates in each app; small named blocks so a theme overrides parts
+- `static/css/phtchv/base.css` - layout on CSS variables; `ph-` class prefix (Bootstrap collisions)
+- `places/locations.py` - `visible_path`/`|location_name:request`: a location's name with only the parents the viewer may see
 - `photos/views.py` - the only way to a photo file: visibility check, then sendfile; `{{ photo|thumb_url:'square' }}`
 - `photos/management/commands/` - `import_photos`, `thumbnails` (both with `--pending` for `.post_update.sh`)
 - `core/testing/` - `request_for(user)` for visibility tests, `images.jpeg_file()` for generated test images

@@ -81,11 +81,12 @@ def album_folders(directory):
   )
 
 
-def find_location(name, *, user, visibility):
-  """A location by name (case aside), made as a concept when there's none."""
+def find_location(name, *, user, status, visibility):
+  """A location by name (case aside), made with the import's status and
+  visibility when there's none. An existing one is left as it is."""
   location = Location.objects.filter(name__iexact=name).first()
   if location is None:
-    location = Location.objects.create(name=name, user=user, status=Location.Status.CONCEPT, visibility=visibility)
+    location = Location.objects.create(name=name, user=user, status=status, visibility=visibility)
   return location
 
 
@@ -96,7 +97,7 @@ def find_album(parsed, *, user, status, visibility, location=None):
   if album:
     return album, False
   if location is None and parsed.location:
-    location = find_location(parsed.location, user=user, visibility=visibility)
+    location = find_location(parsed.location, user=user, status=status, visibility=visibility)
   album = Album.objects.create(
     title=parsed.title, year=date.year, month=date.month, day=date.day,
     location=location, user=user, status=status, visibility=visibility,

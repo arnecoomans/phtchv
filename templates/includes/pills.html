@@ -1,0 +1,9 @@
+{% comment %}objects: things with get_absolute_url (people, groups, tags); label: a heading, optional.{% endcomment %}
+{% if objects %}
+  <div class="ph-pills">
+    {% if label %}<span class="ph-pills__label">{{ label|capfirst }}</span>{% endif %}
+    {% for object in objects %}
+      {% if object.get_absolute_url %}<a class="ph-pill" href="{{ object.get_absolute_url }}">{{ object.name|default:object }}</a>{% else %}<span class="ph-pill">{{ object.name|default:object }}</span>{% endif %}
+    {% endfor %}
+  </div>
+{% endif %}

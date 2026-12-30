@@ -1,13 +1,27 @@
-<header class="container d-flex align-items-center gap-3 py-3 border-bottom">
-  <a class="fw-bold text-decoration-none fs-4 me-auto" href="{% url 'core:home' %}">{{ site_name }}</a>
+<header class="ph-header">
+  {% block brand %}<a class="ph-header__brand" href="{% url 'core:home' %}">{{ site_name }}</a>{% endblock %}
+
   {% if user.is_authenticated %}
-    {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% translate "admin"|capfirst %}</a>{% endif %}
-    <a href="{% url 'profile' %}">{{ user.get_full_name|default:user.username }}</a>
-    <form method="post" action="{% url 'logout' %}" class="m-0">
-      {% csrf_token %}
-      <button type="submit" class="btn btn-link p-0">{% translate "sign out"|capfirst %}</button>
-    </form>
-  {% else %}
-    <a href="{% url 'login' %}">{% translate "sign in"|capfirst %}</a>
+    <nav class="ph-header__nav" aria-label="{% translate 'main'|capfirst %}">
+      {% block nav %}
+        <a href="{% url 'photos:album_list' %}">{{ terms.album_plural|capfirst }}</a>
+        <a href="{% url 'people:person_list' %}">{{ terms.person_plural|capfirst }}</a>
+        <a href="{% url 'people:group_list' %}">{{ terms.person_group_plural|capfirst }}</a>
+        <a href="{% url 'places:location_list' %}">{{ terms.location_plural|capfirst }}</a>
+      {% endblock %}
+    </nav>
   {% endif %}
+
+  <div class="ph-header__account">
+    {% if user.is_authenticated %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}" title="{% translate 'admin'|capfirst %}"><i class="bi bi-gear"></i></a>{% endif %}
+      <a href="{% url 'profile' %}">{{ user.get_full_name|default:user.username }}</a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="ph-link-button">{% translate "sign out"|capfirst %}</button>
+      </form>
+    {% else %}
+      <a href="{% url 'login' %}">{% translate "sign in"|capfirst %}</a>
+    {% endif %}
+  </div>
 </header>

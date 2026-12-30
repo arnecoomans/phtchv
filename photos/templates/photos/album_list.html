@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ terms.album_plural|capfirst }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+  <h1 class="ph-page-title">{{ terms.album_plural|capfirst }}</h1>
+  {% for year, albums in years %}
+    <section class="ph-section">
+      <h2 class="ph-section__title">{{ year|default:_("no date") }}</h2>
+      {% include 'includes/album_grid.html' %}
+    </section>
+  {% empty %}
+    <p class="ph-empty">{% blocktranslate with what=terms.album_plural %}No {{ what }} to show.{% endblocktranslate %}</p>
+  {% endfor %}
+{% endblock %}

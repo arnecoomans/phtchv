@@ -1,0 +1,21 @@
+{% comment %}objects: things with a name and get_absolute_url. An A-Z list with an index.{% endcomment %}
+{% load list_filters %}
+{% with index=objects|group_by_initial:'name' %}
+  {% if index.groups %}
+    <nav class="ph-az">
+      {% for letter in index.letters %}
+        {% if letter.count %}<a href="#{{ letter.anchor }}">{{ letter.letter }}</a>{% else %}<span>{{ letter.letter }}</span>{% endif %}
+      {% endfor %}
+    </nav>
+    {% for group in index.groups %}
+      <section class="ph-az-group" id="{{ group.anchor }}">
+        <h2 class="ph-az-group__letter">{{ group.letter }}</h2>
+        <ul class="ph-name-list">
+          {% for object in group.items %}<li><a href="{{ object.get_absolute_url }}">{{ object.name }}</a></li>{% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  {% else %}
+    <p class="ph-empty">{% translate "Nothing to show." %}</p>
+  {% endif %}
+{% endwith %}

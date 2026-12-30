@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from django.urls import reverse
+
 from cmnsd.api.registry import api_model
 from cmnsd.models.access import filter_accessible
 from cmnsd.models.mixins import (
@@ -17,6 +19,19 @@ class AlbumQuerySet(models.QuerySet):
   def visible_to(self, request):
     """The albums this viewer may see (cmnsd status + visibility)."""
     return filter_accessible(self, request)
+
+  def with_cover(self, request):
+    """Annotates cover_token (the cover if this viewer may see it, else
+    the first photo they may see) and photo_count (the photos they may
+    see) - one query for a whole list."""
+    photos = Photo.objects.visible_to(request).filter(album=models.OuterRef('pk'))
+    return self.annotate(
+      cover_token=models.Subquery(photos.order_by('-is_cover', 'order', 'taken_at', 'pk').values('token')[:1]),
+      photo_count=models.Subquery(
+        photos.order_by().values('album').annotate(count=models.Count('pk')).values('count')[:1],
+        output_field=models.IntegerField(),
+      ),
+    )
 
 
 @api_model(search_fields=['title', 'description'])
@@ -59,6 +74,9 @@ class Album(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, 
 
   def get_slug_source(self):
     return f'{self.year or ""} {self.title}'
+
+  def get_absolute_url(self):
+    return reverse('photos:album_detail', kwargs={'token': self.token, 'slug': self.slug})
 
   def clean(self):
     super().clean()
@@ -142,14 +160,15 @@ class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityM
   def __str__(self):
     return f'{self.album.title} #{self.order}'
 
+  def get_absolute_url(self):
+    return reverse('photos:photo_detail', kwargs={'token': self.token})
+
   def get_image_url(self):
     """The stored image, through the view that checks visibility."""
-    from django.urls import reverse
     return reverse('photos:image', kwargs={'token': self.token})
 
   def get_thumbnail_url(self, size):
     """A named thumbnail size (PHTCHV_THUMBNAILS), through the same check."""
-    from django.urls import reverse
     return reverse('photos:thumbnail', kwargs={'token': self.token, 'size': size})
 
   @property

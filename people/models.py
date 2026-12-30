@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from cmnsd.api.registry import api_model
@@ -39,6 +40,9 @@ class PersonGroup(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipM
   def __str__(self):
     return self.name
 
+  def get_absolute_url(self):
+    return reverse('people:group_detail', kwargs={'token': self.token, 'slug': self.slug})
+
   def get_slug_source(self):
     return self.name
 
@@ -73,6 +77,9 @@ class Person(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin,
 
   def __str__(self):
     return self.name
+
+  def get_absolute_url(self):
+    return reverse('people:person_detail', kwargs={'token': self.token, 'slug': self.slug})
 
   def get_slug_source(self):
     return self.name
