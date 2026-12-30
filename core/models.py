@@ -174,5 +174,5 @@ class Preferences(BasePreferences):
   # rows with. One-directional, as in fmly.
   family = models.ManyToManyField(
     settings.AUTH_USER_MODEL, blank=True, related_name='family_of',
-    help_text=_("Users to treat as family for 'family'-visibility content"),
+    help_text=_("Users who may see what you share with this circle (visibility 'f': family, or the site's own word for it)"),
   )

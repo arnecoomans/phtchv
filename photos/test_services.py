@@ -1,4 +1,5 @@
 import io
+import os
 import shutil
 import tempfile
 import zoneinfo
@@ -11,10 +12,11 @@ from PIL import Image
 from core.testing.images import image_bytes
 from .models import Album, Photo
 from .services import images
-from .services.photos import add_photo, thumbnail_name
+from .services import thumbnails
+from .services.photos import add_photo
 
 User = get_user_model()
-SIZES = {'square': (20, 20, True), 'large': (50, 50, False)}
+SIZES = {'square': {'geometry': '20x20', 'crop': 'center'}, 'large': {'geometry': '50x50', 'upscale': False}}
 
 
 def as_file(data):
@@ -74,15 +76,6 @@ class ImageTests(TestCase):
     self.assertEqual((heic.extension, png.extension), ('.jpg', '.png'))
     self.assertEqual(Image.open(as_file(heic.content)).format, 'JPEG')
 
-  def test_resize_crop_and_fit(self):
-    image = Image.new('RGB', (400, 200))
-    self.assertEqual(Image.open(as_file(images.resize(image, 100, 100, True))).size, (100, 100))
-    self.assertEqual(Image.open(as_file(images.resize(image, 100, 100, False))).size, (100, 50))
-
-  def test_resize_never_enlarges(self):
-    image = Image.new('RGB', (40, 30))
-    self.assertEqual(Image.open(as_file(images.resize(image, 100, 100, False))).size, (40, 30))
-
   def test_sha256_leaves_file_at_start(self):
     fileobj = as_file(b'abc')
     self.assertEqual(images.sha256_of(fileobj), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
@@ -133,12 +126,12 @@ class AddPhotoTests(MediaMixin, TestCase):
     self.assertEqual(second.photo, first.photo)
     self.assertEqual(Photo.objects.count(), 1)
 
-  def test_thumbnails_made(self):
+  def test_no_thumbnails_until_asked(self):
+    self.assertFalse(os.path.isdir(os.path.join(self.media, 'thumbs')))
     photo = self.add(image_bytes(width=200, height=100)).photo
-    with default_storage.open(thumbnail_name(photo, 'square')) as square:
-      self.assertEqual(Image.open(square).size, (20, 20))
-    with default_storage.open(thumbnail_name(photo, 'large')) as large:
-      self.assertEqual(Image.open(large).size, (50, 25))
+    self.assertFalse(os.path.isdir(os.path.join(self.media, 'thumbs')))
+    thumbnails.generate(photo)
+    self.assertTrue(os.path.isdir(os.path.join(self.media, 'thumbs')))
 
   def test_not_an_image_adds_nothing(self):
     with self.assertRaises(images.NotAnImage):
@@ -146,12 +139,37 @@ class AddPhotoTests(MediaMixin, TestCase):
     self.assertFalse(Photo.objects.exists())
 
 
+class ThumbnailTests(MediaMixin, TestCase):
+  def setUp(self):
+    super().setUp()
+    self.photo = add_photo(self.album, as_file(image_bytes(width=200, height=100)), user=self.owner).photo
+
+  def test_named_sizes(self):
+    self.assertEqual((thumbnails.thumbnail(self.photo, 'square').width, thumbnails.thumbnail(self.photo, 'square').height), (20, 20))
+    large = thumbnails.thumbnail(self.photo, 'large')
+    self.assertEqual((large.width, large.height), (50, 25))
+
+  def test_unknown_size_refused(self):
+    with self.assertRaises(KeyError):
+      thumbnails.thumbnail(self.photo, '5000x5000')
+
+  def test_stored_under_thumbs(self):
+    self.assertTrue(thumbnails.thumbnail(self.photo, 'square').name.startswith('thumbs/'))
+
+  def test_generate_and_force(self):
+    self.assertEqual(thumbnails.generate(self.photo), 2)
+    name = thumbnails.thumbnail(self.photo, 'square').name
+    self.assertTrue(default_storage.exists(name))
+    thumbnails.generate(self.photo, force=True)
+    self.assertTrue(default_storage.exists(name))
+
+
 class DeleteFilesTests(MediaMixin, TransactionTestCase):
   """on_commit needs a real commit: TransactionTestCase."""
 
   def test_deleting_photo_deletes_its_files(self):
     photo = add_photo(self.album, as_file(image_bytes()), user=self.owner).photo
-    names = [photo.image.name, thumbnail_name(photo, 'square'), thumbnail_name(photo, 'large')]
+    names = [photo.image.name] + [thumbnails.thumbnail(photo, size).name for size in SIZES]
     self.assertTrue(all(default_storage.exists(name) for name in names))
     photo.delete()
     self.assertFalse(any(default_storage.exists(name) for name in names))

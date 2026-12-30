@@ -100,3 +100,10 @@ class ThemeTests(TestCase):
     from django.conf import settings
     origin = get_template('core/home.html').origin.name
     self.assertNotIn(str(settings.THEME_DIR), origin)
+
+
+class FamilyLabelTests(TestCase):
+  def test_n8_calls_family_friends(self):
+    """Only the word changes (CMNSD_VISIBILITY_FAMILY_LABEL): 'f' stays 'f'."""
+    tag = Tag(visibility='f')
+    self.assertEqual(tag.get_visibility_display(), 'Friends')

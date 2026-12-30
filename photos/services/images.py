@@ -9,7 +9,6 @@ import hashlib
 import io
 from dataclasses import dataclass
 
-from django.conf import settings
 from django.utils import timezone
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -120,22 +119,3 @@ def prepare(image):
     upright.save(buffer, 'JPEG', quality=JPEG_QUALITY, optimize=True, icc_profile=icc_profile)
     extension = '.jpg'
   return PreparedImage(content=buffer.getvalue(), extension=extension, width=upright.width, height=upright.height)
-
-
-def thumbnail_sizes():
-  """{name: (width, height, crop)} from settings.PHTCHV_THUMBNAILS."""
-  return getattr(settings, 'PHTCHV_THUMBNAILS', {})
-
-
-def resize(image, width, height, crop):
-  """A JPEG of at most width x height: cropped to exactly that (centered)
-  when crop, else fitted within it - never enlarged."""
-  image = image if image.mode in ('RGB', 'L') else image.convert('RGB')
-  if crop:
-    result = ImageOps.fit(image, (min(width, image.width), min(height, image.height)), Image.Resampling.LANCZOS)
-  else:
-    result = image.copy()
-    result.thumbnail((width, height), Image.Resampling.LANCZOS)
-  buffer = io.BytesIO()
-  result.save(buffer, 'JPEG', quality=85, optimize=True)
-  return buffer.getvalue()

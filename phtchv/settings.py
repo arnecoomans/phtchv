@@ -58,6 +58,7 @@ INSTALLED_APPS = [
   'photos',
   'core',
   'cmnsd',
+  'sorl.thumbnail',
 ]
 
 MIDDLEWARE = [
@@ -196,13 +197,21 @@ PHTCHV_TERMS = {
   'photo': (_('photo'), _('photos')),
 }
 
-# Thumbnails made when a photo is added: name -> (width, height, crop).
-# crop: exactly that size, centered; else fitted within it. The stored
-# image itself is the full size, without EXIF.
+# Named thumbnail sizes (sorl get_thumbnail() arguments: geometry plus
+# options), so a URL can't make the server render arbitrary variants.
+# Made on first view, or ahead with `manage.py thumbnails` (import_photos
+# does that for what it adds).
 PHTCHV_THUMBNAILS = {
-  'square': (600, 600, True),    # grids
-  'large': (1600, 1600, False),  # the photo page
+  'square': {'geometry': '600x600', 'crop': 'center'},     # grids
+  'large': {'geometry': '1600x1600', 'upscale': False},    # the photo page
 }
+# sorl: JPEGs decoded at reduced size (photos/thumbnail_engine.py), a
+# key-value store safe for parallel requests (photos/thumbnail_kvstore.py).
+# Thumbnails go to private/thumbs/, served like the photos.
+THUMBNAIL_ENGINE = 'photos.thumbnail_engine.Engine'
+THUMBNAIL_KVSTORE = 'photos.thumbnail_kvstore.KVStore'
+THUMBNAIL_PREFIX = 'thumbs/'
+THUMBNAIL_DEBUG = env.bool('THUMBNAIL_DEBUG', default=False)
 
 # Where `manage.py import_photos` may read from - nothing outside it.
 IMPORT_ROOT = Path(env('IMPORT_ROOT', default=str(BASE_DIR / 'n8_import')))
@@ -215,6 +224,9 @@ CMNSD_DEFAULT_MODEL_STATUS = 'c'
 DEFAULT_MODEL_VISIBILITY = 'c'
 # Who counts as "family" for a row's owner: their Preferences.family.
 CMNSD_VISIBILITY_FAMILY_LOOKUP_STORAGE = 'user__preferences__family'
+# What visitors see for visibility 'f' - N8: friends. Only the word: who
+# may see such a row stays the same (the owner's Preferences.family).
+CMNSD_VISIBILITY_FAMILY_LABEL = env('CMNSD_VISIBILITY_FAMILY_LABEL', default='Friends')
 CMNSD_MARKDOWN_EXTENSIONS = [
   'fenced_code', 'nl2br', 'tables',
   'cmnsd.markdown.autolink:AutolinkExtension', 'cmnsd.markdown.external_links:ExternalLinksExtension',

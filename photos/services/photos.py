@@ -2,11 +2,9 @@
 from dataclasses import dataclass
 
 from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage
-from django.db import transaction
 
 from ..models import Photo
-from . import images
+from . import images, thumbnails
 
 
 @dataclass
@@ -15,32 +13,14 @@ class AddResult:
   created: bool
 
 
-def thumbnail_name(photo, size):
-  """thumbs/<size>/<ab>/<token>.jpg - next to, not inside, the photos/ tree."""
-  return f'thumbs/{size}/{photo.token[:2]}/{photo.token}.jpg'
-
-
-def make_thumbnails(photo):
-  """(Re)writes every size in settings.PHTCHV_THUMBNAILS from the stored image."""
-  with photo.image.open('rb') as stored:
-    image = images.open_image(stored)
-    image.load()
-  for size, (width, height, crop) in images.thumbnail_sizes().items():
-    name = thumbnail_name(photo, size)
-    default_storage.delete(name)   # save() would pick another name if it existed
-    default_storage.save(name, ContentFile(images.resize(image, width, height, crop)))
-
-
 def delete_files(photo):
   """The stored image and its thumbnails - when the photo is deleted for good."""
-  for size in images.thumbnail_sizes():
-    default_storage.delete(thumbnail_name(photo, size))
-  if photo.image:
-    photo.image.storage.delete(photo.image.name)
+  thumbnails.delete_all(photo)
 
 
 def add_photo(album, fileobj, *, user, source_path='', **fields):
-  """Adds an image file to an album: a clean copy, its details, thumbnails.
+  """Adds an image file to an album: a clean copy and its details.
+  Thumbnails: thumbnails.generate(photo) after, or on first view.
 
   The same image (by hash of the original) is never added twice: the photo
   that has it is returned instead, wherever it is.
@@ -70,12 +50,5 @@ def add_photo(album, fileobj, *, user, source_path='', **fields):
     taken_at=info.taken_at, camera=info.camera, **fields,
   )
   photo.image = ContentFile(prepared.content, name=f'image{prepared.extension}')
-  with transaction.atomic():
-    photo.save()
-    # No half photo on failure: the row goes (rollback), and so does the file.
-    try:
-      make_thumbnails(photo)
-    except Exception:
-      delete_files(photo)
-      raise
+  photo.save()
   return AddResult(photo, True)
