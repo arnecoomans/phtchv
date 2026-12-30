@@ -142,6 +142,16 @@ class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityM
   def __str__(self):
     return f'{self.album.title} #{self.order}'
 
+  def get_image_url(self):
+    """The stored image, through the view that checks visibility."""
+    from django.urls import reverse
+    return reverse('photos:image', kwargs={'token': self.token})
+
+  def get_thumbnail_url(self, size):
+    """A named thumbnail size (PHTCHV_THUMBNAILS), through the same check."""
+    from django.urls import reverse
+    return reverse('photos:thumbnail', kwargs={'token': self.token, 'size': size})
+
   @property
   def effective_location(self):
     """Its own location, else the album's."""

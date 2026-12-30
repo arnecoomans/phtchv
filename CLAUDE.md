@@ -17,6 +17,7 @@ Plan and decisions: `docs/PLAN.md`. Read it before substantive work.
 - `places/` - Location (nestable: "Amsterdam: Paradiso")
 - `photos/` - Album (partial date, people derived from photos), Photo (visible only with its album), Appearance (person in photo)
 - `photos/services/` - `images.py` (recognise, EXIF, upright + strip, resize; no models), `photos.py` (`add_photo`: hash-dedupe, clean copy), `thumbnails.py` (sorl, named sizes), `folders.py` (folder name → date/title/location), `importer.py`
+- `photos/views.py` - the only way to a photo file: visibility check, then sendfile; `{{ photo|thumb_url:'square' }}`
 - `photos/management/commands/` - `import_photos`, `thumbnails` (both with `--pending` for `.post_update.sh`)
 - `core/testing/` - `request_for(user)` for visibility tests, `images.jpeg_file()` for generated test images
 - `cmnsd/` - git submodule, branch `fmly` (shared with fmly: a change there reaches fmly too)
