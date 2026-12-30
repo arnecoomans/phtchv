@@ -189,6 +189,18 @@ class PhotoPageTests(PageTestCase):
     self.assertNotContains(response, 'Hidden Name')
 
 
+class AlbumStateBadgeTests(PageTestCase):
+  def test_signed_in_see_status_and_visibility(self):
+    response = self.get(self.album.get_absolute_url(), self.stranger)
+    self.assertContains(response, 'ph-state--badges')
+    self.assertContains(response, 'Published')
+    self.assertContains(response, 'Community')
+
+  def test_visitors_dont(self):
+    Album.objects.filter(pk=self.album.pk).update(visibility='p')
+    self.assertNotContains(self.get(self.album.get_absolute_url()), 'ph-state--badges')
+
+
 class PeoplePageTests(PageTestCase):
   def test_person_page_shows_only_visible_photos(self):
     kim = Person.objects.create(name='Kim', user=self.owner, status='p')

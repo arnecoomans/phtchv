@@ -82,6 +82,18 @@ class SiteTests(TestCase):
     response = self.client.get(reverse('core:home'))
     self.assertContains(response, 'N8')
 
+  def test_home_counts_more_albums(self):
+    from django.contrib.auth import get_user_model
+    from photos.models import Album
+    owner = get_user_model().objects.create_user('owner', password='x')
+    for day in range(1, 16):
+      Album.objects.create(title=f'Night {day}', year=2008, month=1, day=day, user=owner, status='p', visibility='p')
+    Album.objects.create(title='Hidden', year=2009, user=owner, status='p', visibility='q')
+    response = self.client.get(reverse('core:home'), HTTP_HOST='localhost')
+    self.assertEqual(response.context['more_albums'], 3)
+    self.assertContains(response, 'and 3 more')
+    self.assertContains(response, reverse('photos:album_list'))
+
   def test_registration_needs_approval(self):
     from django.conf import settings
     self.assertTrue(settings.CMNSD_REGISTRATION_REQUIRES_APPROVAL)

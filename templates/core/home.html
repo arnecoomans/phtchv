@@ -2,13 +2,11 @@
 
 {% block content %}
   {% block intro %}
-    <section class="ph-intro">
-      <h1 class="ph-intro__title">{{ site_name }}</h1>
-      {% if meta_description %}<p class="ph-intro__tagline">{{ meta_description }}</p>{% endif %}
-      {% if not user.is_authenticated %}
+    {% if not user.is_authenticated %}
+      <section class="ph-intro">
         <p><a class="ph-button" href="{% url 'login' %}">{% translate "sign in"|capfirst %}</a></p>
-      {% endif %}
-    </section>
+      </section>
+    {% endif %}
   {% endblock %}
 
   {% if albums %}
@@ -16,7 +14,7 @@
       <section class="ph-section">
         <h2 class="ph-section__title">{% blocktranslate with what=terms.album_plural %}Newest {{ what }}{% endblocktranslate %}</h2>
         {% include 'includes/album_grid.html' %}
-        {% if more_albums %}<p><a href="{% url 'photos:album_list' %}">{% blocktranslate with what=terms.album_plural %}All {{ what }}{% endblocktranslate %} →</a></p>{% endif %}
+        {% if more_albums %}<p class="ph-more"><a href="{% url 'photos:album_list' %}">{% blocktranslate count count=more_albums %}and {{ count }} more…{% plural %}and {{ count }} more…{% endblocktranslate %}</a></p>{% endif %}
       </section>
     {% endblock %}
   {% endif %}

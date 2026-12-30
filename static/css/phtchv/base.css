@@ -58,8 +58,6 @@ button.ph-button--quiet { border: 1px solid var(--phtchv-line); }
 .ph-section { margin: 2rem 0; }
 .ph-section__title { font-size: 1.1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--phtchv-muted); margin-bottom: 1rem; }
 .ph-intro { padding: 2rem 0 1rem; }
-.ph-intro__title { font-family: var(--phtchv-font-display); font-weight: 900; font-size: clamp(3rem, 10vw, 7rem); line-height: 1; margin: 0; }
-.ph-intro__tagline { font-size: 1.25rem; color: var(--phtchv-muted); margin: 0.75rem 0 1.5rem; }
 .ph-object-header { margin-bottom: 1rem; }
 .ph-object-header__kicker { color: var(--phtchv-muted); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.25rem; }
 .ph-object-header__meta { color: var(--phtchv-muted); }
@@ -149,3 +147,8 @@ a.ph-pill:hover { border-color: var(--phtchv-accent); text-decoration: none; }
 .ph-menu__item:hover { background: var(--phtchv-line); text-decoration: none; color: var(--phtchv-fg); }
 .ph-menu__item i { color: var(--phtchv-muted); width: 1rem; }
 .ph-menu__divider { margin: 0.3rem 0; border: 0; border-top: 1px solid var(--phtchv-line); opacity: 1; }
+.ph-more { margin-top: 1rem; font-size: 1.1rem; }
+.ph-state.ph-state--badges { display: flex; flex-direction: row; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0; }
+.ph-badge { display: inline-block; padding: 0.05rem 0.6rem; border-radius: 999px; border: 1px dashed var(--phtchv-muted); color: var(--phtchv-muted); font-size: 0.8rem; }
+.ph-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 0.75rem 0; }
+.ph-meta-row > .ph-state.ph-state--badges, .ph-meta-row > .ph-pills { margin: 0; }

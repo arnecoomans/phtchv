@@ -3,16 +3,17 @@ from django.views.generic import DetailView, TemplateView
 
 
 class HomeView(TemplateView):
-  """The front page: the newest albums this viewer may see."""
+  """The front page: the newest albums this viewer may see, and how many
+  more there are (more_albums)."""
   template_name = 'core/home.html'
   NEWEST = 12
 
   def get_context_data(self, **kwargs):
     from photos.models import Album
     context = super().get_context_data(**kwargs)
-    albums = Album.objects.visible_to(self.request).with_cover(self.request)
-    context['albums'] = albums[:self.NEWEST]
-    context['more_albums'] = albums.count() > self.NEWEST
+    visible = Album.objects.visible_to(self.request)
+    context['albums'] = visible.with_cover(self.request)[:self.NEWEST]
+    context['more_albums'] = max(0, visible.count() - self.NEWEST)
     return context
 
 

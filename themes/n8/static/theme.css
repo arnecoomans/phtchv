@@ -17,8 +17,7 @@
 ::selection { background: var(--phtchv-accent); color: var(--phtchv-accent-fg); }
 
 /* The name glows, a little. */
-.ph-header__brand,
-.ph-intro__title {
+.ph-header__brand {
   color: var(--phtchv-fg);
   text-shadow: 0 0 18px rgba(255, 46, 136, 0.55), 0 0 2px rgba(255, 46, 136, 0.9);
 }

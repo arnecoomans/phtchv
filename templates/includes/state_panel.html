@@ -6,7 +6,9 @@
   visibility - with an open/close toggle, remembered for every page and
   every kind of object (cmnsd sections: Preferences.ui_state, key
   'edit.state'). A draft or revoked object shows them open, always.
-  Context: model, obj, editing, request; optional extra, force_open.
+  Outside edit mode, with `badges`, a signed-in viewer sees the current
+  status and visibility as badges.
+  Context: model, obj, editing, request; optional extra, force_open, badges.
 {% endcomment %}
 {% if editing and obj.status == 'p' and not force_open %}
   {% section_open 'edit.state' as is_open %}
@@ -22,6 +24,11 @@
       {% if extra %}{% include extra %}{% endif %}
     </div>
   </details>
+{% elif badges and not editing and user.is_authenticated %}
+  <div class="ph-state ph-state--badges">
+    <span class="ph-badge" title="{% translate 'status'|capfirst %}">{{ obj.get_status_display }}</span>
+    <span class="ph-badge" title="{% translate 'visible to'|capfirst %}"><i class="bi bi-eye"></i> {{ obj.get_visibility_display }}</span>
+  </div>
 {% else %}
   <div class="ph-state">
     {% include 'cmnsd/edit/block.html' with block='status' choice=True %}
