@@ -1,21 +1,15 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from cmnsd.models.access import filter_accessible
 
 from .context_processors.terms import terms
+from .testing import request_for
 from .models import Comment, Preferences, Tag, clean_comment_visibility
 
 User = get_user_model()
-
-
-def request_for(user):
-  request = RequestFactory().get('/')
-  request.user = user or AnonymousUser()
-  return request
 
 
 class TermsTests(TestCase):

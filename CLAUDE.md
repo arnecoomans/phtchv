@@ -13,6 +13,9 @@ Plan and decisions: `docs/PLAN.md`. Read it before substantive work.
 ## Layout
 - `phtchv/` - settings and urls (site specifics come from `.env`, see `.env.example`)
 - `core/` - Preferences (with `family`), Tag, Comment, CommentableMixin, the `terms` context processor
+- `people/` - Person (optional `account`), PersonGroup (`members`)
+- `places/` - Location (nestable: "Amsterdam: Paradiso")
+- `core/testing/` - `request_for(user)` for visibility tests
 - `cmnsd/` - git submodule, branch `fmly` (shared with fmly: a change there reaches fmly too)
 - `themes/<THEME>/` - templates and static files of the site's theme; templates fall back to `templates/` (see `themes/README.md`)
 - `n8_import/` - photos to import (gitignored)
