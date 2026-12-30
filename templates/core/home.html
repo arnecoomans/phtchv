@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h1>{{ site_name }}</h1>
+  {% if meta_description %}<p class="lead">{{ meta_description }}</p>{% endif %}
+  {% if not user.is_authenticated %}
+    <p><a href="{% url 'login' %}">{% translate "sign in"|capfirst %}</a> {% translate "to see the archive." %}</p>
+  {% endif %}
+{% endblock %}

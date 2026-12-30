@@ -1,0 +1,13 @@
+<header class="container d-flex align-items-center gap-3 py-3 border-bottom">
+  <a class="fw-bold text-decoration-none fs-4 me-auto" href="{% url 'core:home' %}">{{ site_name }}</a>
+  {% if user.is_authenticated %}
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% translate "admin"|capfirst %}</a>{% endif %}
+    <a href="{% url 'profile' %}">{{ user.get_full_name|default:user.username }}</a>
+    <form method="post" action="{% url 'logout' %}" class="m-0">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-link p-0">{% translate "sign out"|capfirst %}</button>
+    </form>
+  {% else %}
+    <a href="{% url 'login' %}">{% translate "sign in"|capfirst %}</a>
+  {% endif %}
+</header>
