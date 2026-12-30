@@ -55,6 +55,7 @@ INSTALLED_APPS = [
   'django.contrib.postgres',  # unaccent: accent-free search on PostgreSQL (cmnsd.models.search)
   'people',
   'places',
+  'photos',
   'core',
   'cmnsd',
 ]

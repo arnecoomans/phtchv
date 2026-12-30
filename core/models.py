@@ -102,7 +102,10 @@ class Comment(VisibilityMixin, BaseComment):
       model = content_type.model_class()
       if model is None:
         continue
-      targets = filter_accessible(model.objects.all(), request)
+      # The model's own visible_to() when it has one: a photo also needs
+      # its album visible - more than its own status and visibility.
+      manager = model._default_manager
+      targets = manager.visible_to(request) if hasattr(manager, 'visible_to') else filter_accessible(manager.all(), request)
       allowed |= models.Q(target_content_type=content_type, target_id__in=targets.values('pk'))
     return queryset.filter(allowed)
 

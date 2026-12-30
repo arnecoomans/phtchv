@@ -15,7 +15,8 @@ Plan and decisions: `docs/PLAN.md`. Read it before substantive work.
 - `core/` - Preferences (with `family`), Tag, Comment, CommentableMixin, the `terms` context processor
 - `people/` - Person (optional `account`), PersonGroup (`members`)
 - `places/` - Location (nestable: "Amsterdam: Paradiso")
-- `core/testing/` - `request_for(user)` for visibility tests
+- `photos/` - Album (partial date, people derived from photos), Photo (visible only with its album), Appearance (person in photo)
+- `core/testing/` - `request_for(user)` for visibility tests, `images.jpeg_file()` for generated test images
 - `cmnsd/` - git submodule, branch `fmly` (shared with fmly: a change there reaches fmly too)
 - `themes/<THEME>/` - templates and static files of the site's theme; templates fall back to `templates/` (see `themes/README.md`)
 - `n8_import/` - photos to import (gitignored)
@@ -24,6 +25,7 @@ Plan and decisions: `docs/PLAN.md`. Read it before substantive work.
 - 2-space indentation, Google docstrings.
 - Generic model names (Person, Location, Album); the words a site shows come from
   `PHTCHV_TERMS` through `{{ terms.* }}`, never hard-coded in templates.
-- Everything a viewer gets goes through `filter_accessible` (cmnsd status + visibility).
+- Everything a viewer gets goes through `Model.objects.visible_to(request)` (cmnsd's
+  `filter_accessible`, plus model rules: a photo also needs its album visible).
 - Tests first; test a viewer who may NOT see something.
 - Reuse cmnsd's helpers (response, lookup, cmnsd.js) before writing new ones.
