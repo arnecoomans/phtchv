@@ -106,6 +106,7 @@ button.ph-button--quiet { border: 1px solid var(--phtchv-line); }
 .ph-pills__label { color: var(--phtchv-muted); font-size: 0.85rem; margin-right: 0.25rem; }
 .ph-pill { padding: 0.15rem 0.7rem; border-radius: 999px; border: 1px solid var(--phtchv-line); color: var(--phtchv-fg); font-size: 0.9rem; }
 a.ph-pill:hover { border-color: var(--phtchv-accent); text-decoration: none; }
+.ph-pill.is-active { border-color: var(--phtchv-accent); color: var(--phtchv-accent); }
 
 /* A-Z lists */
 .ph-az { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; font-weight: 600; }

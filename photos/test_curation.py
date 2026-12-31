@@ -80,6 +80,15 @@ class EditModeTests(CurationTestCase):
     self.assertContains(response, 'data-cmnsd-action=tag_person')
     self.assertContains(response, 'data-cmnsd-action=set_cover')
 
+  def test_photo_page_pictured_with_add_person(self):
+    photo = self.photo()
+    self.edit_mode(self.editor)
+    html = self.client.get(photo.get_absolute_url()).content.decode()
+    panel = html[html.index('ph-photo-stage__side'):html.index('relation-photo-tags')]
+    self.assertIn('Pictured', panel)
+    self.assertIn('Add person', panel)
+    self.assertNotIn('Add pictured', html)
+
   def test_photo_page_focuses_the_person_picker(self):
     # Browsing an album in edit mode means tagging people: type, Enter, ->.
     photo = self.photo()
@@ -135,7 +144,7 @@ class StatePanelTests(CurationTestCase):
 
 
 class TagPhotosTests(CurationTestCase):
-  """Select photos in an album, add an artist or a tag to all of them."""
+  """Select photos in an album, add a person or a tag to all of them."""
 
   def setUp(self):
     super().setUp()
@@ -148,7 +157,7 @@ class TagPhotosTests(CurationTestCase):
   def test_bar_in_edit_mode_only(self):
     response = self.client.get(self.album.get_absolute_url())
     self.assertContains(response, 'data-ph-select')
-    self.assertContains(response, 'data-cmnsd-action=tag_photos', count=2)
+    self.assertContains(response, 'data-cmnsd-action=tag_photos', count=3)
     self.assertContains(response, f'data-photo-token={self.photos[0].token}')
     self.client.post(reverse('cmnsd_ui:edit_mode'), {'on': '', 'next': '/'})
     self.assertNotContains(self.client.get(self.album.get_absolute_url()), 'data-ph-select')

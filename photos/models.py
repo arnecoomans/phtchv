@@ -1,5 +1,6 @@
 import os
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -116,8 +117,9 @@ class Album(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, 
 
   @api_action()
   def tag_photos(self, request, data):
-    """data: {photos: "token,token,...", kind: person|tag, token | name} -
-    one person or tag on the selected photos of this album."""
+    """data: {photos: "token,token,...", kind: person|tag|author, token | name} -
+    one person or tag on the selected photos of this album, or their
+    photographer (by token only: a person with an account)."""
     from .services.curation import tag_photos
     require_can_edit(self, request)
     obj, added, known = tag_photos(
@@ -200,6 +202,14 @@ class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityM
   caption = models.TextField(blank=True, verbose_name=_('caption'))
   taken_at = models.DateTimeField(null=True, blank=True, verbose_name=_('taken at'), help_text=_("From the camera, if it said"))
   camera = models.CharField(max_length=128, blank=True, verbose_name=_('camera'))
+  # Who took it: a user (an act, not a description), shown as that user's
+  # person (Person.account) to whoever may see that person. Not `user`,
+  # which is who added the photo.
+  author = models.ForeignKey(
+    settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+    related_name='photos_authored', verbose_name=_('photographer'),
+    help_text=_("Who took it - shown as their person"),
+  )
   location = models.ForeignKey(
     'places.Location', null=True, blank=True, on_delete=models.SET_NULL,
     related_name='photos', verbose_name=_('location'),
@@ -271,6 +281,29 @@ class Photo(TimestampMixin, TokenMixin, StatusMixin, OwnershipMixin, VisibilityM
     log_change(request, self, f"Tagged: {person}")
     messages.success(request, gettext("%(person)s added.") % {'person': person} if not created else gettext("%(person)s created and added.") % {'person': person})
     return {'appearance': appearance, 'object': person}
+
+  @api_action()
+  def set_author(self, request, data):
+    """data: {token} - a person the viewer may see, with an account: that
+    account becomes the photographer."""
+    from .services.curation import author_for
+    require_can_edit(self, request)
+    person, account = author_for(request, data.get('token'))
+    self.author = account
+    self.save(update_fields=['author', 'date_modified'])
+    log_change(request, self, f"Photographer: {person}")
+    messages.success(request, gettext("Photographer: %(person)s.") % {'person': person})
+    return {'photo': self}
+
+  @api_action()
+  def clear_author(self, request, data):
+    """No photographer."""
+    require_can_edit(self, request)
+    self.author = None
+    self.save(update_fields=['author', 'date_modified'])
+    log_change(request, self, "Photographer removed")
+    messages.success(request, gettext("Removed."))
+    return {}
 
   @api_action()
   def untag_person(self, request, data):

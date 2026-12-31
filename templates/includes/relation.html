@@ -5,7 +5,8 @@
   Context: objects, label, editing, request; for editing: model, owner,
   relation, picker_model, can_create; optional add_action / remove_action
   (default link / unlink) for a relation with its own actions; optional
-  autofocus (link_picker.html).
+  autofocus (link_picker.html); optional add_what, the word in "add ..."
+  when the label doesn't fit there ("Pictured" -> "add person").
 {% endcomment %}
 {% if objects or editing %}
   <div class="ph-pills ph-relation">
@@ -14,7 +15,7 @@
       {% for object in objects %}{% include 'includes/chip.html' %}{% endfor %}
     </span>
     {% if editing %}
-      {% blocktranslate asvar add_label with what=label %}add {{ what }}{% endblocktranslate %}
+      {% blocktranslate asvar add_label with what=add_what|default:label %}add {{ what }}{% endblocktranslate %}
       {% include 'cmnsd/edit/link_picker.html' with target='#relation-'|add:model|add:'-'|add:relation label=add_label|capfirst placeholder=add_label|capfirst exclude=objects|tokens action=add_action|default:'link' autofocus=autofocus %}
     {% endif %}
   </div>

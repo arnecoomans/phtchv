@@ -11,7 +11,7 @@ TERM_KEYS = {'album': 'album', 'photo': 'photo', 'person': 'person', 'persongrou
 @register.simple_tag
 def admin_change(obj):
   """{% admin_change object as admin %} - {'url', 'label'} for the object's
-  page in the admin ("event", "artist" - this site's word), or None for
+  page in the admin ("event", "person" - this site's word), or None for
   anything without one. The caller decides who sees it (staff)."""
   meta = getattr(obj, '_meta', None)
   if meta is None or not getattr(obj, 'pk', None):

@@ -7,7 +7,7 @@
 // last click. The bar's picker forms (cmnsd.js pickers, action tag_photos)
 // get the selected tokens in their [data-ph-select-photos] just before
 // they're sent. Esc leaves select mode. The selection stays after tagging:
-// add an artist and a tag to the same set.
+// add a person and a tag to the same set.
 
 const root = document.querySelector('[data-ph-select]');
 

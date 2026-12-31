@@ -108,14 +108,34 @@ def tag_person(photo, person, user):
   return appearance
 
 
+def author_for(request, token):
+  """The photographer to set: a person the viewer may see, by token, who
+  has an account - the account is what's stored (Photo.author). No new
+  person by name: a photographer needs an account.
+
+  Raises:
+    ValidationError: not found, or no account.
+
+  Returns:
+    (person, account).
+  """
+  person = Person.objects.visible_to(request).filter(token=token).select_related('account').first() if token else None
+  if person is None:
+    raise ValidationError(_("That wasn't found."))
+  if person.account is None:
+    raise ValidationError(_("%(person)s has no account: link one first (the person's Account, in the admin).") % {'person': person})
+  return person, person.account
+
+
 MAX_SELECTED = 1000   # bounds one request
 
 
 def tag_photos(album, request, tokens, kind, token=None, name=None):
   """Tags the album's photos `tokens` (those the viewer may see, deleted
-  ones left out) with one person (kind 'person', as person_for) or one tag
+  ones left out) with one person (kind 'person', as person_for), one tag
   (kind 'tag': a visible one by token, or by name - made when the photos'
-  tags relation allows it). Already tagged: skipped.
+  tags relation allows it) or a photographer (kind 'author', as
+  author_for - replacing another). Already tagged: skipped.
 
   Raises:
     ValidationError: no photos, too many, or an unknown kind.
@@ -129,6 +149,11 @@ def tag_photos(album, request, tokens, kind, token=None, name=None):
   photos = list(album.photos.visible_to(request).exclude(status=Photo.Status.DELETED).filter(token__in=tokens))
   if not photos:
     raise ValidationError(_("Select one or more photos first."))
+  if kind == 'author':
+    obj, account = author_for(request, token)
+    changed = [photo.pk for photo in photos if photo.author_id != account.pk]
+    Photo.objects.filter(pk__in=changed).update(author=account, date_modified=timezone.now())
+    return obj, len(changed), len(photos) - len(changed)
   if kind == 'person':
     obj, _created = person_for(request, token=token, name=name)
     through, field = Appearance, 'person'

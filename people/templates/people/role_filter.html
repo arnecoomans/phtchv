@@ -1,0 +1,9 @@
+{% comment %}The people list's role filter: everyone, or one role (?role=<slug>). Context: roles, role.{% endcomment %}
+{% if roles %}
+  <nav class="ph-pills" aria-label="{% translate 'roles'|capfirst %}">
+    <a class="ph-pill{% if not role %} is-active{% endif %}" href="{% url 'people:person_list' %}"{% if not role %} aria-current="page"{% endif %}>{% translate "all"|capfirst %}</a>
+    {% for each in roles %}
+      <a class="ph-pill{% if each == role %} is-active{% endif %}" href="{{ each.get_absolute_url }}"{% if each == role %} aria-current="page"{% endif %}>{{ each.name|capfirst }}</a>
+    {% endfor %}
+  </nav>
+{% endif %}

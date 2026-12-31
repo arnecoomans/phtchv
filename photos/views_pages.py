@@ -7,6 +7,7 @@ from core.models import Tag
 from cmnsd.edit.mode import can_edit
 
 from core.views import TokenDetailView
+from people.models import Person
 from .models import Album, Appearance, Photo
 from .services.curation import bulk_photo_state
 
@@ -75,8 +76,16 @@ class PhotoDetailView(TokenDetailView):
       'people': self._people(photo),
       'can_edit_album': can_edit(photo.album, request.user),
       'tags': Tag.objects.visible_to(request).filter(photos=photo),
+      'author': self._author(photo),
     })
     return context
+
+  def _author(self, photo):
+    """The photographer's person, if this viewer may see them; an account
+    without a person isn't shown (no usernames on the page)."""
+    if not photo.author_id:
+      return None
+    return Person.objects.visible_to(self.request).filter(account_id=photo.author_id).first()
 
   def _people(self, photo):
     """Who's in it, as far as this viewer may see - with the note of their

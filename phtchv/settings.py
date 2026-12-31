@@ -190,7 +190,10 @@ META_DESCRIPTION = env('META_DESCRIPTION', default='The night, still here.')
 # Models keep generic names (Person, Location, Album); templates say these
 # (core.context_processors.terms). Another site: other words, same code.
 PHTCHV_TERMS = {
-  'person': (_('artist'), _('artists')),
+  'person': (_('person'), _('people')),
+  # Who's in a photo (Appearance): the label on a photo, and on an album
+  # (its people come from its photos).
+  'appearance': (_('pictured'), _('pictured')),
   'person_group': (_('group'), _('groups')),
   'location': (_('venue'), _('venues')),
   'album': (_('event'), _('events')),

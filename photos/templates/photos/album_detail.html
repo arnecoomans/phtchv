@@ -19,7 +19,7 @@
   {% endblock %}
 
   {% block album_relations %}
-    {% include 'includes/pills.html' with objects=people label=terms.person_plural %}
+    {% include 'includes/pills.html' with objects=people label=terms.appearance %}
     {% include 'includes/relation.html' with objects=groups label=terms.person_group_plural model='album' owner=album relation='groups' picker_model='persongroup' can_create=perms.people.add_persongroup %}
     {% include 'includes/relation.html' with objects=tags label=_("tags") model='album' owner=album relation='tags' picker_model='tag' can_create=perms.core.add_tag %}
   {% endblock %}

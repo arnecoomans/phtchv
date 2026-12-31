@@ -1,0 +1,10 @@
+{% comment %}
+  The photographer (Photo.author): their person, as far as this viewer may
+  see them. In edit mode a "×" and a picker - a person with an account
+  (set_author; the page reloads). Context: author, photo, editing.
+{% endcomment %}
+{% if author %}{% include 'includes/chip.html' with object=author model='photo' owner=photo relation='author' remove_action='clear_author' %}{% endif %}
+{% if editing %}
+  {% blocktranslate asvar set_label %}set photographer{% endblocktranslate %}
+  {% include 'cmnsd/edit/link_picker.html' with model='photo' owner=photo relation='author' picker_model='person' target='#photo-author' label=set_label|capfirst placeholder=set_label|capfirst action='set_author' insert='reload' %}
+{% endif %}

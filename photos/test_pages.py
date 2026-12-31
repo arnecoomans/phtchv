@@ -233,7 +233,7 @@ class PeoplePageTests(PageTestCase):
     Person.objects.create(name='Kim', user=self.owner, status='p')
     Person.objects.create(name='Secret', user=self.owner, status='p', visibility='q')
     response = self.get(reverse('people:person_list'), self.stranger)
-    self.assertContains(response, '<h1 class="ph-page-title">Artists</h1>', html=True)
+    self.assertContains(response, '<h1 class="ph-page-title">People</h1>', html=True)
     self.assertContains(response, 'Kim')
     self.assertNotContains(response, 'Secret')
 

@@ -15,6 +15,7 @@
     {% include 'includes/state_panel.html' with model='person' obj=person %}
   {% endblock %}
   {% block person_relations %}
+    {% include 'includes/relation.html' with objects=roles label=_("roles") model='person' owner=person relation='roles' picker_model='role' can_create=perms.people.add_role %}
     {% include 'includes/relation.html' with objects=groups label=terms.person_group_plural model='person' owner=person relation='groups' picker_model='persongroup' can_create=perms.people.add_persongroup %}
     {% include 'includes/relation.html' with objects=tags label=_("tags") model='person' owner=person relation='tags' picker_model='tag' can_create=perms.core.add_tag %}
   {% endblock %}

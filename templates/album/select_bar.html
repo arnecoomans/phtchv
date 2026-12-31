@@ -1,7 +1,8 @@
 {% load static %}
 {% comment %}
-  Edit mode, album page: select photos in the grid, then add an artist or
-  a tag to all of them (Album.tag_photos; static/js/phtchv/select.js).
+  Edit mode, album page: select photos in the grid, then add a person or
+  a tag to all of them, or set their photographer (Album.tag_photos;
+  static/js/phtchv/select.js).
   Shift-click selects a range. Context: album, terms, perms.
 {% endcomment %}
 <div class="ph-select" data-ph-select>
@@ -15,6 +16,7 @@
     {% blocktranslate asvar add_person with what=terms.person %}add {{ what }}{% endblocktranslate %}
     {% include 'album/select_picker.html' with kind='person' picker_model='person' label=add_person can_create=perms.people.add_person %}
     {% include 'album/select_picker.html' with kind='tag' picker_model='tag' label=_("add tag") can_create=perms.core.add_tag %}
+    {% include 'album/select_picker.html' with kind='author' picker_model='person' label=_("set photographer") can_create=False %}
     <button type="button" class="choice-btn" data-ph-select-toggle title="Esc"><i class="bi bi-x-lg"></i> {% translate "done"|capfirst %}</button>
   </div>
 </div>

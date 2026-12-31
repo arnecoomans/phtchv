@@ -122,13 +122,14 @@ def order_new_photos(album, new_photos):
     Photo.objects.filter(pk=album.photos.in_order().values('pk')[:1]).update(is_cover=True)
 
 
-def import_folder(folder, *, user, status, visibility, album=None, location=None,
+def import_folder(folder, *, user, status, visibility, album=None, location=None, author=None,
                   dry_run=False, make_thumbnails=True, progress=None):
   """Imports one album folder. Returns its FolderReport.
 
   Args:
     album: an existing Album to import into - else the folder's name decides.
     location: a Location for a new album, over the folder name's.
+    author: the photographer (a user) of the new photos; known ones keep theirs.
     dry_run: read and report, write nothing.
     progress: called with (report, path, outcome) per file - for output.
   """
@@ -158,7 +159,7 @@ def import_folder(folder, *, user, status, visibility, album=None, location=None
           known = Photo.objects.filter(sha256=images.sha256_of(fileobj)).exists()
           outcome = 'known' if known else 'added'
         else:
-          result = add_photo(album, fileobj, user=user, source_path=path, status=status, visibility=visibility)
+          result = add_photo(album, fileobj, user=user, source_path=path, status=status, visibility=visibility, author=author)
           outcome = 'added' if result.created else 'known'
           if result.created:
             new_photos.append(result.photo)

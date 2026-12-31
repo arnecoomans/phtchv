@@ -7,18 +7,24 @@ from django.views.generic import ListView
 from core.models import Tag
 from core.views import TokenDetailView
 from photos.models import Album, Appearance, Photo
-from .models import Person, PersonGroup
+from .models import Person, PersonGroup, Role
 
 
 class PersonListView(ListView):
   """people/ - everyone this viewer may see, A-Z, each with the albums
   they're in (newest first; albums and photos as far as the viewer may see
-  them) as `seen_in`."""
+  them) as `seen_in`. ?role=<slug>: only those with that role; `roles`:
+  the visible roles that visible people have, for the filter (an unknown
+  or hidden role: everyone)."""
   template_name = 'people/person_list.html'
   context_object_name = 'people'
 
   def get_queryset(self):
-    return Person.objects.visible_to(self.request)
+    people = Person.objects.visible_to(self.request)
+    self.roles = Role.objects.visible_to(self.request).filter(people__in=people).distinct()
+    slug = self.request.GET.get('role')
+    self.role = self.roles.filter(slug=slug).first() if slug else None
+    return people.filter(roles=self.role) if self.role else people
 
   def get_context_data(self, **kwargs):
     context = super().get_context_data(**kwargs)
@@ -26,6 +32,7 @@ class PersonListView(ListView):
     albums = Album.objects.visible_to(self.request).filter(pk__in={album for _person, album in pairs})
     for person in context['people']:
       person.seen_in = [album for album in albums if (person.pk, album.pk) in pairs]
+    context.update({'roles': self.roles, 'role': self.role})
     return context
 
 
@@ -47,6 +54,7 @@ class PersonDetailView(TokenDetailView):
       'albums': [(album, list(group)) for album, group in groupby(photos, key=attrgetter('album'))],
       'groups': person.groups.visible_to(request),
       'tags': Tag.objects.visible_to(request).filter(people=person),
+      'roles': person.roles.visible_to(request),
     })
     return context
 

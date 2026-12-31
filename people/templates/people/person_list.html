@@ -4,5 +4,6 @@
 
 {% block content %}
   <h1 class="ph-page-title">{{ terms.person_plural|capfirst }}</h1>
+  {% include 'people/role_filter.html' %}
   {% include 'includes/name_list.html' with objects=people %}
 {% endblock %}

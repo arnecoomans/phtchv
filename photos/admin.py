@@ -54,7 +54,7 @@ class PhotoAdmin(TimestampAdminMixin, StatusAdminMixin, VisibilityAdminMixin, Ow
   list_filter = ('status', 'visibility', 'is_cover')
   search_fields = ('caption', 'album__title')
   readonly_fields = ('large_preview', 'width', 'height', 'sha256', 'source_path')
-  raw_id_fields = ('album', 'location')
+  raw_id_fields = ('album', 'location', 'author')
   filter_horizontal = ('tags',)
   inlines = [AppearanceInline]
   actions = ACTIONS

@@ -59,10 +59,38 @@ class PersonGroup(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipM
 
 
 @api_model(search_fields=['name'])
+class Role(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin, models.Model):
+  """What someone is - artist, staff, visitor, friend - on the person
+  (Person.roles, several at once), not per photo: a role is current, so a
+  photographer in a photo is still a photographer. Made by name in the
+  person page's picker."""
+
+  name = models.CharField(max_length=64, verbose_name=_('name'))
+  description = models.TextField(blank=True, verbose_name=_('description'))
+
+  objects = PeopleQuerySet.as_manager()
+
+  class Meta:
+    ordering = ['name']
+    verbose_name = _('role')
+    verbose_name_plural = _('roles')
+
+  def __str__(self):
+    return self.name
+
+  def get_absolute_url(self):
+    """No page of its own: the people list, filtered to this role."""
+    return f"{reverse('people:person_list')}?role={self.slug}"
+
+  def get_slug_source(self):
+    return self.name
+
+
+@api_model(search_fields=['name'])
 class Person(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin, VisibilityMixin,
              EditableRelationsMixin, CommentableMixin, models.Model):
   """Someone who appears in photos. What a site calls them comes from
-  PHTCHV_TERMS['person'] (N8: artist).
+  PHTCHV_TERMS['person'] (N8: person; in a photo: 'appearance', "pictured").
 
   A person doesn't need an account. `account` links one when they have
   (or get) one; the account's actions (comments, favorites) stay on the
@@ -77,6 +105,7 @@ class Person(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin,
     help_text=_("The account of this person, if they have one"),
   )
   groups = models.ManyToManyField(PersonGroup, blank=True, related_name='members', verbose_name=_('groups'))
+  roles = models.ManyToManyField(Role, blank=True, related_name='people', verbose_name=_('roles'))
   tags = models.ManyToManyField('core.Tag', blank=True, related_name='people', verbose_name=_('tags'))
 
   objects = PeopleQuerySet.as_manager()
@@ -89,6 +118,7 @@ class Person(TimestampMixin, TokenMixin, SlugMixin, StatusMixin, OwnershipMixin,
   }
   api_editable_relations = {
     'groups': {'create': {'status': 'p'}},
+    'roles': {'create': {'status': 'p'}},
     'tags': {'create': {'status': 'p'}},
   }
 
