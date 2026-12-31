@@ -1,3 +1,4 @@
-{% comment %}Who's in the photo, and its tags - beside the photo in edit mode, under it otherwise.{% endcomment %}
-{% include 'includes/relation.html' with objects=people label=terms.person_plural model='photo' owner=photo relation='people' picker_model='person' can_create=perms.people.add_person add_action='tag_person' remove_action='untag_person' %}
+{% comment %}Who's in the photo, and its tags - beside the photo in edit mode, under it otherwise.
+  In edit mode the people picker has the focus: browsing an album there is tagging people (type, Enter, ->).{% endcomment %}
+{% include 'includes/relation.html' with objects=people label=terms.person_plural model='photo' owner=photo relation='people' picker_model='person' can_create=perms.people.add_person add_action='tag_person' remove_action='untag_person' autofocus=True %}
 {% include 'includes/relation.html' with objects=tags label=_("tags") model='photo' owner=photo relation='tags' picker_model='tag' can_create=perms.core.add_tag %}

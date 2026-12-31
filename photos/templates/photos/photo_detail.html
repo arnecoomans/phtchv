@@ -50,9 +50,13 @@
 {% block template_js %}
   <script>
     // ← and → step through the album (rel=prev/next), Esc back to its
-    // overview at this photo - not while typing.
+    // overview at this photo - not while typing. An empty picker search
+    // (edit mode focuses the people picker) lets them through.
     document.addEventListener('keydown', function (event) {
-      if (event.altKey || event.ctrlKey || event.metaKey || /input|textarea|select/i.test(event.target.tagName)) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      var target = event.target;
+      var emptyPicker = target.matches && target.matches('[data-picker-input]') && !target.value;
+      if (!emptyPicker && /input|textarea|select/i.test(target.tagName)) return;
       var link = document.querySelector('.ph-photo-nav [data-key="' + event.key + '"]');
       if (link) window.location = link.href;
     });

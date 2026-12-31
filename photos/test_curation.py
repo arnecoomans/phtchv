@@ -80,6 +80,17 @@ class EditModeTests(CurationTestCase):
     self.assertContains(response, 'data-cmnsd-action=tag_person')
     self.assertContains(response, 'data-cmnsd-action=set_cover')
 
+  def test_photo_page_focuses_the_person_picker(self):
+    # Browsing an album in edit mode means tagging people: type, Enter, ->.
+    photo = self.photo()
+    self.edit_mode(self.editor)
+    html = self.client.get(photo.get_absolute_url()).content.decode()
+    self.assertEqual(html.count('autofocus'), 1)
+    people, tags = html.index('relation-photo-people'), html.index('relation-photo-tags')
+    self.assertTrue(people < html.index('autofocus') < tags)
+    self.client.post(reverse('cmnsd_ui:edit_mode'), {'on': '', 'next': '/'})
+    self.assertNotContains(self.client.get(photo.get_absolute_url()), 'autofocus')
+
 
 class StatePanelTests(CurationTestCase):
   """Status and visibility fold away for something published."""
