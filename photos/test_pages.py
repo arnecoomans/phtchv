@@ -175,6 +175,17 @@ class PhotoPageTests(PageTestCase):
     self.assertContains(response, third.get_absolute_url())
     self.assertNotContains(response, hidden.token)
 
+  def test_caption_markdown_and_plain_alt(self):
+    # The minifier writes &amp; back as & where it's unambiguous.
+    photo = self.photo(caption='**Kim** on [stage](https://example.org) & more')
+    html = self.get(photo.get_absolute_url(), self.stranger).content.decode()
+    self.assertIn('<strong>Kim</strong>', html)
+    self.assertIn('alt="Kim on stage & more"', html)
+    self.assertNotIn('**Kim**', html)
+    grid = self.get(self.album.get_absolute_url(), self.stranger).content.decode()
+    self.assertIn('title="Kim on stage & more"', grid)
+    self.assertNotIn('**Kim**', grid)
+
   def test_camera_facts_only_for_signed_in(self):
     Album.objects.filter(pk=self.album.pk).update(visibility='p')
     photo = self.photo(visibility='p')

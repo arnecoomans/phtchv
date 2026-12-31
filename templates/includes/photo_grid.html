@@ -1,9 +1,9 @@
 {% comment %}photos: Photo objects the viewer may see. Square thumbnails, linking to the photo page.{% endcomment %}
-{% load photos_tags %}
+{% load photos_tags markdown %}
 <div class="ph-photo-grid">
   {% for photo in photos %}
-    <a class="ph-photo-grid__item{% if photo.needs_attention %} ph-unpublished{% endif %}" id="photo-{{ photo.token }}" data-photo-token="{{ photo.token }}" href="{{ photo.get_absolute_url }}"{% if photo.caption %} title="{{ photo.caption|truncatechars:120 }}"{% endif %}>
-      <img src="{{ photo|thumb_url:'square' }}" alt="{{ photo.caption|truncatechars:120 }}" loading="lazy">
+    <a class="ph-photo-grid__item{% if photo.needs_attention %} ph-unpublished{% endif %}" id="photo-{{ photo.token }}" data-photo-token="{{ photo.token }}" href="{{ photo.get_absolute_url }}"{% if photo.caption %} title="{{ photo.caption|markdown|striptags|truncatechars:120 }}"{% endif %}>
+      <img src="{{ photo|thumb_url:'square' }}" alt="{{ photo.caption|markdown|striptags|truncatechars:120 }}" loading="lazy">
     </a>
   {% empty %}
     <p class="ph-empty">{% blocktranslate with what=terms.photo_plural %}No {{ what }} to show.{% endblocktranslate %}</p>

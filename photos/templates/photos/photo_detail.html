@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load photos_tags %}
+{% load photos_tags markdown %}
 
 {% block title %}{{ album.title }} {{ position }}/{{ total }} - {{ site_name }}{% endblock %}
 {% block body_class %}ph-photo-page{% endblock %}
@@ -20,7 +20,7 @@
     {% if editing %}<div class="ph-photo-stage">{% endif %}
     <figure class="ph-photo{% if photo.needs_attention %} ph-unpublished{% endif %}">
       <a href="{{ photo.get_image_url }}" title="{% translate 'full size'|capfirst %}">
-        <img src="{{ photo|thumb_url:'large' }}" alt="{{ photo.caption|truncatechars:120 }}"{% if photo.width %} width="{{ photo.width }}" height="{{ photo.height }}"{% endif %}>
+        <img src="{{ photo|thumb_url:'large' }}" alt="{{ photo.caption|markdown|striptags|truncatechars:120 }}"{% if photo.width %} width="{{ photo.width }}" height="{{ photo.height }}"{% endif %}>
       </a>
       {% include 'cmnsd/edit/block.html' with model='photo' obj=photo block='caption' %}
     </figure>

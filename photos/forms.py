@@ -51,6 +51,7 @@ class PhotoCaptionForm(forms.ModelForm):
     model = Photo
     fields = ['caption']
     labels = {'caption': _("caption")}
+    help_texts = {'caption': _("Markdown: *italic*, **bold**, [link](https://...).")}
     widgets = {'caption': forms.Textarea(attrs={'rows': 3})}
 
 
