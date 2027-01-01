@@ -12,6 +12,14 @@ from .models import Comment, Preferences, Tag, clean_comment_visibility
 User = get_user_model()
 
 
+class HeaderTests(TestCase):
+  def test_sign_in_and_register_when_signed_out(self):
+    from django.urls import reverse
+    response = self.client.get('/')
+    self.assertContains(response, reverse('login'))
+    self.assertContains(response, reverse('register'))
+
+
 class TermsTests(TestCase):
   @override_settings(PHTCHV_TERMS={'person': ('artist', 'artists')})
   def test_singular_and_plural(self):

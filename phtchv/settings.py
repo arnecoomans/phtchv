@@ -238,6 +238,8 @@ CMNSD_MARKDOWN_EXTENSIONS = [
 CMNSD_REGISTRATION_REQUIRES_APPROVAL = env.bool('CMNSD_REGISTRATION_REQUIRES_APPROVAL', default=True)
 CMNSD_REGISTRATION_REASON_HELP = _("Who are you - were you there, or who told you about this site?")
 CMNSD_LOGIN_LINKS = env.bool('CMNSD_LOGIN_LINKS', default=False)
+# "No account yet? Register" on the sign-in page (also in the header).
+CMNSD_REGISTRATION_LINK = True
 CMNSD_PARENT_COMPOUNDER = ': '
 CMNSD_HIGHLIGHT_TAG = 'mark'
 CMNSD_DEBUG_PRETTIFY = env.bool('CMNSD_DEBUG_PRETTIFY', default=False)

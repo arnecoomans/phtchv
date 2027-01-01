@@ -49,6 +49,7 @@
       </details>
     {% else %}
       <a href="{% url 'login' %}">{% translate "sign in"|capfirst %}</a>
+      <a href="{% url 'register' %}">{% translate "register"|capfirst %}</a>
     {% endif %}
   </div>
 </header>
